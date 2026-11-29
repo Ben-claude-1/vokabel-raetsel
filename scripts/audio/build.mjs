@@ -60,18 +60,51 @@ function collect() {
 const items = collect();
 const dir = join(root, 'audio', 'de');
 mkdirSync(dir, { recursive: true });
-const have = new Set(readdirSync(dir).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)));
-const missing = [...items].filter(([k]) => !have.has(k));
-console.log(`${items.size} Sätze insgesamt, ${missing.length} fehlen`);
-if (process.argv.includes('--list')) { missing.slice(0, 20).forEach(([k, v]) => console.log(' ', k, v.text)); process.exit(0); }
+const mp3s = () => new Set(readdirSync(dir).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)));
 
-if (missing.length) {
+// Stimme: Bens Stimmklon (XTTS, nur Hochdeutsch) ist die Hauptstimme. Welche Dateien
+// schon vom Klon stammen, steht in audio/engine.json; Sätze, die der Klon nicht sauber
+// hinbekommt, sprechen weiter die Edge-Stimme (VOICES oben) als Rückfall.
+// --edge-only: alles nur mit Edge (alter Stand, falls der Klon-Rechner fehlt).
+const edgeOnly = process.argv.includes('--edge-only');
+const enginePath = join(root, 'audio', 'engine.json');
+const engine = existsSync(enginePath) ? JSON.parse(readFileSync(enginePath, 'utf8')) : { xtts: [], failed: [] };
+const xtts = new Set(engine.xtts);
+const KLON_PY = join(process.env.HOME, 'Projects/fasnacht-voice-clone/.venv/bin/python');
+
+const want = [...items];
+const needXtts = edgeOnly ? [] : want.filter(([k]) => !xtts.has(k) && !engine.failed.includes(k));
+console.log(`${items.size} Sätze insgesamt, ${needXtts.length} noch ohne Klonstimme`);
+if (process.argv.includes('--list')) { needXtts.slice(0, 20).forEach(([k, v]) => console.log(' ', k, v.text)); process.exit(0); }
+
+if (needXtts.length) {
+  const job = join(tmpdir(), 'lernapp-xtts-job.json');
+  const result = join(tmpdir(), 'lernapp-xtts-result.json');
+  writeFileSync(job, JSON.stringify({ dir, result, items: needXtts.map(([k, v]) => ({ key: k, text: v.text })) }));
+  try {
+    execFileSync(KLON_PY, [join(root, 'scripts/audio/synth_xtts.py'), job], { stdio: 'inherit' });
+  } finally {
+    if (existsSync(result)) {
+      const r = JSON.parse(readFileSync(result, 'utf8'));
+      r.ok.forEach((k) => xtts.add(k));
+      engine.failed = [...new Set([...engine.failed, ...r.failed])];
+      engine.xtts = [...xtts].sort();
+      writeFileSync(enginePath, JSON.stringify(engine));
+    }
+  }
+}
+
+// Rückfall-Stimme für alles, was weder vom Klon noch aus einem früheren Lauf eine Datei hat
+const have = mp3s();
+const edgeNeeded = want.filter(([k]) => !have.has(k));
+if (edgeNeeded.length) {
+  console.log(`Rückfallstimme (Edge) für ${edgeNeeded.length} Sätze`);
   const job = join(tmpdir(), 'lernapp-audio-job.json');
-  writeFileSync(job, JSON.stringify({ dir, voices: VOICES, items: missing.map(([k, v]) => ({ key: k, tag: v.tag, text: v.text })) }));
+  writeFileSync(job, JSON.stringify({ dir, voices: VOICES, items: edgeNeeded.map(([k, v]) => ({ key: k, tag: v.tag, text: v.text })) }));
   execFileSync('uv', ['run', '--quiet', '--with', 'edge-tts', 'python', join(root, 'scripts/audio/synth.py'), job], { stdio: 'inherit' });
 }
 // Manifest: nur Schlüssel, die jetzt wirklich als Datei existieren (und gebraucht werden).
-const now = new Set(readdirSync(dir).filter((f) => f.endsWith('.mp3')).map((f) => f.slice(0, -4)));
+const now = mp3s();
 const keys = [...items.keys()].filter((k) => now.has(k)).sort();
 writeFileSync(join(root, 'audio', 'manifest.json'), JSON.stringify({ de: keys }));
-console.log(`Manifest: ${keys.length} von ${items.size} Sätzen mit Audio`);
+console.log(`Manifest: ${keys.length} von ${items.size} Sätzen mit Audio (${keys.filter((k) => xtts.has(k)).length} mit Klonstimme)`);
