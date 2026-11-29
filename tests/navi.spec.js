@@ -1,0 +1,180 @@
+const { test, expect } = require('@playwright/test');
+const path = require('path');
+const os = require('os');
+const { EMMA, login, blockWrites } = require('./helpers');
+
+// NAVI-Fach (Biologie Klasse 7): Startkachel, Beschriften per Ziehen und per
+// Tippen, Geschichte, Spiele und die gesperrte/freigeschaltete Probe-Arbeit.
+// Alle Schreibzugriffe werden abgefangen — Emmas echter Stand bleibt unberührt.
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: false });
+
+let FIG;
+test.beforeAll(async () => {
+  // Beschriftungen direkt aus dem Quellcode holen, damit der Test nie veraltet.
+  const out = path.join(os.tmpdir(), 'navi-fig-test.mjs');
+  require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/ui/navi-figures.jsx')], bundle: true, format: 'esm', loader: { '.jsx': 'jsx' }, outfile: out, logLevel: 'error' });
+  global.localStorage = { getItem() { return null; }, setItem() {} };
+  global.React = { createElement() { return null; }, Fragment: 'f' };
+  FIG = (await import('file://' + out + '?t=' + Date.now())).NAVI_FIG;
+});
+
+function progress(extra) {
+  return JSON.stringify(Object.assign({ v: 1, ts: Date.now() + 1e9, fig: {}, st: {}, q: {}, games: {}, test: { unlocked: false, attempts: [] }, bonus: {} }, extra));
+}
+async function withProgress(page, p) {
+  // gilt für jeden Spieler — so muss keine Spieler-ID im (öffentlichen) Repo stehen
+  await page.addInitScript((v) => {
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) { return String(k).startsWith('navi_progress_') ? v : get.call(this, k); };
+  }, p);
+}
+async function openNavi(page, errors) {
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|presence/.test(m.text())) errors.push(m.text()); });
+  await login(page, EMMA);
+  await page.locator('button:has-text("NAVI – Atmung, Blut")').click();
+  await expect(page.locator('text=Klassenarbeit am 08.12.')).toBeVisible({ timeout: 10000 });
+}
+
+test('NAVI: Kachel, Startseite, Herz per Ziehen beschriften', async ({ page }) => {
+  const errors = [];
+  const writes = await blockWrites(page);
+  await openNavi(page, errors);
+  await expect(page.locator('text=Geheime Probe-Klassenarbeit')).toBeVisible();
+
+  await page.locator('button:has-text("Beschriften-Labor")').click();
+  await page.locator('button:has-text("Das Herz")').first().click();
+  await expect(page.locator('text=Begriffe schieben · Runde 1')).toBeVisible();
+
+  for (const lb of FIG.herz.labels) {
+    const chip = page.locator('button', { hasText: new RegExp('^' + lb.text.replace(/[()]/g, '\\$&') + '$') }).first();
+    await chip.scrollIntoViewIfNeeded();
+    const slot = page.locator('[data-slot="' + lb.id + '"] rect').last();
+    await slot.scrollIntoViewIfNeeded();
+    const a = await chip.boundingBox(), b = await slot.boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 3 });
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+  }
+  await expect(page.locator('text=Noch 1 Runde, dann tippst du selbst')).toBeVisible({ timeout: 5000 });
+  // Punkte und Fortschritt wollten gespeichert werden (abgefangen)
+  await page.waitForTimeout(1800);
+  expect(writes.some((w) => w.includes('/settings'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('NAVI: nach 2 Ziehrunden wird selbst getippt', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await withProgress(page, progress({ fig: { herz: { drag: 2, type: 0, weak: {} } } }));
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Beschriften-Labor")').click();
+  await page.locator('button:has-text("Das Herz")').first().click();
+  await expect(page.locator('text=Selbst eintippen')).toBeVisible();
+  const inputs = page.locator('input[placeholder="Begriff eintippen"]');
+  await expect(inputs).toHaveCount(FIG.herz.labels.length);
+  for (let i = 0; i < FIG.herz.labels.length; i++) {
+    // kleiner Tippfehler im ersten Begriff wird toleriert
+    const t = FIG.herz.labels[i].text.toLowerCase();
+    await inputs.nth(i).fill(i === 0 && t.length > 8 ? t.slice(0, -1) : t);
+  }
+  await page.locator('button:has-text("Prüfen ✔")').click();
+  await expect(page.locator('text=Fehlerfrei!')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+async function answerAny(page) {
+  // beantwortet die gerade sichtbare Frage irgendwie
+  if (await page.locator('button:has-text("👍 Stimmt")').count()) return page.locator('button:has-text("👍 Stimmt")').first().click();
+  if (await page.locator('input[placeholder="Antwort eintippen"]').count()) return page.locator('button:has-text("Weiß nicht")').click();
+  if (await page.locator('text=Tippe die Begriffe der Reihe nach an').count()) {
+    for (let k = 0; k < 12; k++) {
+      const c = page.locator('div:has(> span:has-text("Tippe die Begriffe")) + div button, div[style*="flex-wrap"] > button[style*="border-radius: 16px"]');
+      if (!(await c.count())) break;
+      await c.first().click();
+    }
+    return;
+  }
+  // Multiple Choice: erste Antwort
+  await page.locator('button[style*="text-align: left"][style*="border-radius: 10px"]').first().click();
+}
+
+test('NAVI: Station 1 der Geschichte bis zum Ende', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Die Reise von Eri")').click();
+  await page.locator('button:has-text("Station 1")').click();
+  for (let step = 0; step < 60; step++) {
+    if (await page.locator('text=Station geschafft!').count()) break;
+    const weiter = page.locator('button:has-text("Weiter — Eri hat eine Frage"), button:has-text("Weiter ▶")').first();
+    if (await weiter.count()) { await weiter.click(); continue; }
+    await answerAny(page);
+    await page.waitForTimeout(100);
+  }
+  await expect(page.locator('text=Station geschafft!')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('NAVI: alle Spiele und Merk-Tricks öffnen', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await openNavi(page, errors);
+  const games = [['Kreislauf-Rennen', 'Rekord|Körper'], ['Herz ausmalen', 'rot'], ['Wahr-oder-Falsch-Blitz', "Los geht's"], ['Fehlerdetektiv', 'Fehler'], ['Begriffe-Memory', 'Züge'], ['Atem-Simulator', 'Gedrückt halten']];
+  for (const [g, txt] of games) {
+    await page.locator('button:has-text("Spiele")').first().click();
+    await page.locator('button:has-text("' + g + '")').click();
+    await expect(page.locator('text=/' + txt + '/').first()).toBeVisible();
+    if (g === "Wahr-oder-Falsch-Blitz") {
+      await page.locator("button:has-text(\"Los geht's\")").click();
+      for (let i = 0; i < 5; i++) await page.locator('button:has-text("👍 Stimmt")').click();
+    }
+    if (g === 'Kreislauf-Rennen') {
+      for (const step of ['Körper', 'obere/untere Hohlvene', 'rechter Vorhof', 'Segelklappe', 'rechte Kammer', 'Taschenklappe', 'Lungenarterie', 'Lunge', 'Lungenvene', 'linker Vorhof', 'Segelklappe', 'linke Kammer', 'Taschenklappe', 'Aorta'])
+        await page.locator('button', { hasText: new RegExp('^' + step + '$') }).first().click();
+      await expect(page.locator('text=/^[0-9.]+ Sekunden$/')).toBeVisible();
+    }
+    if (g === 'Atem-Simulator') {
+      const b = page.locator('button:has-text("Gedrückt halten")');
+      await b.dispatchEvent('pointerdown');
+      await expect(page.locator('text=UNTERDRUCK → Luft strömt ein ⬇️')).toBeVisible();
+      await page.locator('button:has-text("Einatmen …")').dispatchEvent('pointerup');
+    }
+    await page.locator('button:has-text("←")').click(); // zurück zur Spieleliste
+    await page.locator('button:has-text("←")').click(); // zurück zur NAVI-Startseite
+  }
+  await page.locator('button:has-text("Merk-Tricks")').click();
+  await expect(page.locator('text=Der Spiegel-Trick')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('NAVI: freigeschaltete Probe-Klassenarbeit bis zur Note', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await withProgress(page, progress({ test: { unlocked: true, attempts: [] }, bonus: { unlock: 1 } }));
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Probe-Klassenarbeit freigeschaltet")').click({ force: true }); // pulsiert
+  await page.locator('button:has-text("Arbeit starten")').click();
+  for (let s = 0; s < 9; s++) {
+    await expect(page.locator('text=Aufgabe ' + (s + 1) + ' von 9')).toBeVisible();
+    // Reihenfolge: alle Begriffe antippen
+    for (let k = 0; k < 12; k++) {
+      const c = page.locator('button[style*="border-radius: 16px"]');
+      if (!(await c.count())) break;
+      await c.first().click();
+    }
+    // Atmung zuordnen: überall „Brustatmung"
+    const brust = page.locator('button:has-text("Brustatmung")');
+    for (let k = 0; k < await brust.count(); k++) await brust.nth(k).click();
+    const inp = page.locator('input[placeholder="Begriff eintippen"]');
+    if (await inp.count()) await inp.first().fill('Aorta');
+    const ab = page.locator('button:has-text("Abgeben ✔"), button:has-text("Prüfen ✔")');
+    if (await ab.count()) await ab.first().click();
+    await page.locator('button:has-text("Nächste Aufgabe"), button:has-text("Arbeit abgeben")').first().click();
+  }
+  await expect(page.locator('text=/^Note [1-6]$/')).toBeVisible();
+  expect(errors).toEqual([]);
+});

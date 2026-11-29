@@ -1,0 +1,1 @@
+import{a as e}from"./chunk-47G2T5O7.js";function f(n){return n?!!n.is_admin||i.indexOf(String(n.id))>=0:!1}function s(){var n=r.split("-"),a=new Date(+n[0],+n[1]-1,+n[2]),t=new Date;return t.setHours(0,0,0,0),Math.round((a-t)/864e5)}var r,i,d=e(()=>{r="2026-12-08",i=["d46d1397-e280-4bfa-9f35-b5a52f3edb50","18268862-1617-4912-86aa-5b5003824366"]});export{r as a,f as b,s as c,d};

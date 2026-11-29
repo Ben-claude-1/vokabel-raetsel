@@ -50,12 +50,14 @@ var SCREEN_GAME = {
   wortkreis:'wortkreis',
   vokabelpaare:'vokabelpaare',
   buchstabieren:'buchstabieren',
-  satzvokabel:'satzvokabel'
+  satzvokabel:'satzvokabel',
+  navi:'navi'
 };
 
 function screenGame(screen){ return SCREEN_GAME[screen] || null; }
 
 var GAME_META = {
+  navi:{icon:'🫀',label:'NAVI'},
   leiterspiel:{icon:'🪜',label:'Leiterspiel'},
   vokabeltrainer:{icon:'📝',label:'Vokabeltrainer'},
   workout:{icon:'🏋️',label:'Workout'},
