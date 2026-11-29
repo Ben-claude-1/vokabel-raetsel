@@ -88,6 +88,7 @@ var NAVI_QUESTIONS = [
   {id:'l5', topic:'luft', t:'tf', q:'Stickstoff brennt gut und hilft beim Feuermachen.', a:false, x:'Falsch: Stickstoff ist nicht brennbar und erstickt Flammen.'},
   {id:'l6', topic:'luft', t:'tf', q:'Kohlenstoffdioxid ist das „Abgas", das beim Gewinnen von Energie aus der Nahrung entsteht.', a:true, x:'Richtig — es entsteht in den Zellen bei der Zellatmung.'},
   {id:'l7', topic:'luft', t:'tf', q:'Ausgeatmete Luft enthält gar keinen Sauerstoff mehr.', a:false, x:'Falsch: noch rund 16 % — deshalb funktioniert Mund-zu-Mund-Beatmung.'},
+  {id:'l8', topic:'luft', t:'tf', q:'Sauerstoff brennt selbst wie ein Brennstoff.', a:false, x:'Falsch: Sauerstoff brennt nicht selbst, er FÖRDERT aber die Verbrennung. Glimmspanprobe: Ein glimmender Holzspan flammt in Sauerstoff wieder auf.'},
   // Weg der Luft
   {id:'w1', topic:'weg', t:'order', q:'Bring den Weg der Luft in die richtige Reihenfolge.', a:['Nase','Rachen','Luftröhre','Bronchien','Bronchiolen','Lungenbläschen'], x:'Nase → Rachen → Luftröhre → Bronchien → Bronchiolen → Lungenbläschen (Alveolen).'},
   {id:'w2', topic:'weg', t:'mc', q:'Was passiert mit der Luft in der Nase?', o:['Sie wird gekühlt und getrocknet','Sie wird angefeuchtet, erwärmt und gereinigt','Sie wird in Sauerstoff umgewandelt','Nichts'], a:1, x:'Anfeuchten, Anwärmen, Reinigen — darum ist Nasenatmung besser als Mundatmung.'},
@@ -121,6 +122,7 @@ var NAVI_QUESTIONS = [
   {id:'z5', topic:'zell', t:'tf', q:'Die Zellatmung ist das Gegenstück zur Fotosynthese der Pflanzen.', a:true, x:'Richtig: Pflanzen bauen aus CO₂ + Wasser Glukose und Sauerstoff auf, wir machen es umgekehrt.'},
   {id:'z6', topic:'zell', t:'mc', q:'Woher kommt die Glukose für die Zellen?', o:['aus der Luft','aus der Nahrung (im Magen-Darm zerlegt)','aus dem Wasser','aus dem Herzen'], a:1, x:'Kohlenhydrate, Fette und Eiweiße werden im Magen-Darm-Trakt zerlegt und als Glukose mit dem Blut verteilt.'},
   {id:'z7', topic:'zell', t:'type', q:'Wie nennt man die Zellatmung noch? (Tipp: Gegenteil von „äußere Atmung")', a:['innere Atmung'], x:'Innere Atmung (Zellatmung) — die äußere Atmung ist das Ein- und Ausatmen.'},
+  {id:'z8', topic:'zell', t:'mc', q:'In Ruhe atmest du etwa 15-mal pro Minute. Wie oft ungefähr in einer Schulstunde (45 Minuten)?', o:['60-mal','450-mal','675-mal','900-mal'], a:2, x:'45 × 15 = 675. Beim Sport viel öfter: Die Muskeln brauchen mehr Energie, also mehr Sauerstoff für die Zellatmung.'},
   // Herz
   {id:'h1', topic:'herz', t:'mc', q:'Wie groß ist ungefähr ein Herz?', o:['wie eine Erbse','wie eine Faust','wie ein Fußball','wie ein Kopf'], a:1, x:'Etwa faustgroß, rund 300 g (Männer) bzw. 250 g (Frauen).'},
   {id:'h2', topic:'herz', t:'mc', q:'Welche Herzhälfte pumpt SAUERSTOFFARMES Blut?', o:['die rechte','die linke','beide','keine'], a:0, x:'Rechts = sauerstoffarm (blau gezeichnet), links = sauerstoffreich (rot).'},
@@ -159,6 +161,11 @@ var NAVI_QUESTIONS = [
   {id:'b8', topic:'blut', t:'mc', q:'Wie lange lebt eine rote Blutzelle ungefähr?', o:['einen Tag','eine Woche','etwa 4 Monate','100 Jahre'], a:2, x:'Etwa 4 Monate (rund 120 Tage).'},
   {id:'b9', topic:'blut', t:'mc', q:'Was transportiert das Blutplasma?', o:['nur Sauerstoff','Nährstoffe, CO₂, Wärme, Hormone — es ist der flüssige Teil','gar nichts','nur Blutplättchen'], a:1, x:'Plasma ist der flüssige Teil und transportiert Nährstoffe, Abfallstoffe, Wärme und Hormone.'},
   {id:'b10', topic:'blut', t:'mc', q:'Wie trennt man die Bestandteile des Blutes?', o:['mit einem Sieb','mit einer Zentrifuge','durch Kochen','mit einem Magneten'], a:1, x:'In der Zentrifuge setzen sich die schweren Blutzellen unten ab, oben bleibt das Plasma.'},
+  {id:'b11', topic:'blut', t:'tf', q:'Weiße Blutzellen haben einen Zellkern — rote Blutzellen nicht.', a:true, x:'Richtig. Weiße Blutzellen haben einen Kern, sind farblos und können ihre Form ändern. Rote Blutzellen und Blutplättchen haben keinen Kern.'},
+  {id:'b12', topic:'blut', t:'mc', q:'Wie viele rote Blutzellen sind in einem Milliliter Blut?', o:['4–10 Millionen','150–450 Millionen','4–5 Milliarden','24–30 Billionen'], a:2, x:'4–5 Milliarden pro ml. (Weiße: 4–10 Millionen, Blutplättchen: 150–450 Millionen. 24–30 Billionen rote sind es im ganzen Körper.)'},
+  {id:'b13', topic:'blut', t:'mc', q:'Was passiert, wenn man zu wenige Blutplättchen hat?', o:['Man wird schneller krank','Wunden bluten länger, schnell blaue Flecken','Man bekommt zu wenig Sauerstoff','Das Blut wird dicker'], a:1, x:'Blutplättchen sorgen für die Gerinnung. Zu wenige → Wunden schließen schlecht, blaue Flecken, Nasenbluten.'},
+  {id:'b14', topic:'blut', t:'mc', q:'Warum ist man bei Eisenmangel müde und weniger leistungsfähig?', o:['Eisen ist ein Nährstoff für die Muskeln','Weniger Hämoglobin → weniger Sauerstoff in den Zellen → weniger Energie','Die weißen Blutzellen fehlen','Das Herz schlägt langsamer'], a:1, x:'Eisen steckt im Hämoglobin. Weniger Hämoglobin = weniger Sauerstofftransport = weniger Zellatmung. Blass wird man, weil der rote Farbstoff fehlt.'},
+  {id:'b15', topic:'blut', t:'mc', q:'Wie verschließt sich eine Wunde?', o:['Rote Blutzellen kleben zu Schorf zusammen','Blutplättchen verkleben, Fibrinfäden bilden ein Netz → Pfropf → Schorf','Das Plasma wird fest wie Eis','Weiße Blutzellen nähen die Wunde zu'], a:1, x:'Blutplättchen + Fibrinfäden: Im Netz verfangen sich Blutzellen, der Pfropf trocknet zu Schorf.'},
 ];
 
 // ─── Die Reise von Eri ───────────────────────────────────────────────────────
@@ -405,6 +412,8 @@ var NAVI_CARDS = [
   {id:'c-l2', topic:'luft', f:'Wie ändert sich die Luft beim Atmen?', b:'Eingeatmet: 21 % O₂, 0,04 % CO₂\nAusgeatmet: ≈ 16 % O₂, ≈ 4 % CO₂\n→ 100-mal so viel CO₂!'},
   {id:'c-l3', topic:'luft', f:'Wie heißen die beiden Atemgase?', b:'Sauerstoff (O₂) — wird aufgenommen\nKohlenstoffdioxid (CO₂) — wird abgegeben'},
   {id:'c-l4', topic:'luft', f:'Kalkwasser-Versuch: Was zeigt er?', b:'Kalkwasser wird durch CO₂ milchig-trüb.\nAusgeatmete Luft trübt es schnell → sie enthält viel CO₂.'},
+  {id:'c-l5', topic:'luft', f:'Eigenschaften von Sauerstoff', b:'Farblos, geruchlos. Brennt NICHT selbst, fördert aber die Verbrennung (Glimmspanprobe: glimmender Span flammt auf). Lebensnotwendig für die Zellatmung.'},
+  {id:'c-l6', topic:'luft', f:'Eigenschaften von Kohlenstoffdioxid', b:'Farblos, geruchlos, nicht brennbar, erstickt Flammen, schwerer als Luft, trübt Kalkwasser. Entsteht bei der Zellatmung.'},
   // Weg der Luft
   {id:'c-w1', topic:'weg', f:'Weg der Luft beim Einatmen?', b:'Nase → Rachen → Luftröhre → Bronchien → Bronchiolen → Lungenbläschen (Alveolen)'},
   {id:'c-w2', topic:'weg', f:'Was macht die Nase mit der Luft?', b:'Sie erwärmt, befeuchtet und reinigt die Luft (Härchen + Schleim).'},
@@ -432,6 +441,8 @@ var NAVI_CARDS = [
   {id:'c-z3', topic:'zell', f:'Wofür braucht der Körper die Energie?', b:'Bewegung (Muskeln), Wachstum, Körperwärme, Denken — für alle Lebensvorgänge.'},
   {id:'c-z4', topic:'zell', f:'Warum atmen wir beim Sport schneller?', b:'Muskeln brauchen mehr Energie → mehr Zellatmung → mehr O₂ nötig und mehr CO₂ muss raus. Auch das Herz schlägt schneller.'},
   {id:'c-z5', topic:'zell', f:'Woher kommt die Glukose?', b:'Aus der Nahrung (Verdauung im Darm) — das Blut bringt sie zu den Zellen.'},
+  {id:'c-z6', topic:'zell', f:'Fotosynthese und Zellatmung', b:'Genau umgekehrt!\nFotosynthese (Pflanze, mit Licht): CO₂ + Wasser → Glukose + Sauerstoff\nZellatmung: Glukose + Sauerstoff → CO₂ + Wasser + Energie'},
+  {id:'c-z7', topic:'zell', f:'Wie oft atmest du in einer Schulstunde?', b:'In Ruhe ca. 15-mal pro Minute → 45 × 15 = 675 Atemzüge. Beim Sport deutlich mehr.'},
   // Herz
   {id:'c-h1', topic:'herz', f:'Die vier Räume des Herzens', b:'Rechter Vorhof, rechte Kammer, linker Vorhof, linke Kammer.'},
   {id:'c-h2', topic:'herz', f:'Rechte Herzhälfte — welches Blut?', b:'Sauerstoffarmes Blut (blau). Kommt aus dem Körper, wird zur Lunge gepumpt.'},
@@ -465,6 +476,12 @@ var NAVI_CARDS = [
   {id:'c-b5', topic:'blut', f:'Blutplasma', b:'Der flüssige, gelbliche Teil. Transportiert Nährstoffe (Glukose), CO₂, Wärme, Hormone, Abfallstoffe.'},
   {id:'c-b6', topic:'blut', f:'Hämoglobin', b:'Roter Blutfarbstoff in den roten Blutzellen. Enthält Eisen und bindet den Sauerstoff.'},
   {id:'c-b7', topic:'blut', f:'Wie viel Blut hat ein Erwachsener?', b:'Etwa 5–6 Liter.'},
+  {id:'c-b8', topic:'blut', f:'Weiße Blutzellen — Merkmale', b:'Farblos, unregelmäßig geformt, HABEN einen Zellkern, können ihre Form ändern. 4–10 Millionen pro ml Blut.'},
+  {id:'c-b9', topic:'blut', f:'Blutplättchen — Merkmale', b:'Kleinste Bestandteile, kein Zellkern. 150–450 Millionen pro ml, leben 8–13 Tage.'},
+  {id:'c-b10', topic:'blut', f:'Wie schließt sich eine Wunde?', b:'Blutplättchen verkleben → Fibrinfäden bilden ein Netz → Blutzellen verfangen sich → Pfropf → trocknet zu Schorf.'},
+  {id:'c-b11', topic:'blut', f:'Eisenmangel: Warum blass und schlapp?', b:'Eisen steckt im Hämoglobin. Weniger Hämoglobin → weniger roter Farbstoff (blass) und weniger Sauerstoff in den Zellen → weniger Energie (müde).'},
+  {id:'c-b12', topic:'blut', f:'Zu wenige Blutplättchen — was passiert?', b:'Das Blut gerinnt schlecht: Wunden bluten länger, schnell blaue Flecken, öfter Nasenbluten.'},
+  {id:'c-b13', topic:'blut', f:'Wie viele rote Blutzellen?', b:'4–5 Milliarden pro ml Blut, 24–30 Billionen im ganzen Körper. Sie leben ca. 4 Monate.'},
 ];
 function cardBox(p, id){ return ((p.cards||{})[id]||{}).box || 0; }
 // Stapel für eine Runde: zuerst nie gesehen/niedrige Box, dann lange nicht gesehen.
