@@ -17,7 +17,7 @@ import {
   NAVI_MEMORY, NAVI_QUESTIONS, NAVI_RACE, NAVI_STATIONS, NAVI_TABLE, NAVI_TEST_DATE, NAVI_TIPS, NAVI_TOPICS,
   TYPE_NEEDED, UNLOCK_PCT, daysUntilTest, emptyProgress, figMode, figState, naviCheck, naviGrade, naviKeywords,
   naviLoad, naviProgress, naviSave, parseDetective, pickQuestions, questionById, recordQuestion, shuffled,
-  NAVI_CARDS, cardBox, pickCards, recordCard,
+  NAVI_CARDS, cardBox, pickCards, recordCard, NAVI_BREATH_TABLE,
 } from '../core/navi.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react.js';
 import { BtnStyle, G100, G200, G400, G500, G600, G700, G900, GR, RE } from '../core/theme.js';
@@ -550,6 +550,7 @@ var GAMES = [
   {id:'detective', icon:'🕵️', title:'Fehlerdetektiv', sub:'Finde die Fehler im Text'},
   {id:'memory', icon:'🃏', title:'Begriffe-Memory', sub:'Fachwort und Bedeutung finden'},
   {id:'breath', icon:'🫁', title:'Atem-Simulator', sub:'Sieh, was beim Einatmen passiert'},
+  {id:'btable', icon:'📋', title:'Atmungs-Tabelle', sub:'Bauch- und Brustatmung — die Tabelle vom Arbeitsblatt'},
 ];
 
 function GamesMenu({ p, go }){
@@ -846,7 +847,7 @@ function GameScreen({ id, p, update, award }){
     var newBest = rec!=null && (st.best==null || (lowerIsBetter ? rec<st.best : rec>st.best));
     var cnt = st.day===day ? (st.cnt||0) : 0;
     if(cnt < GAME_CAP_PER_DAY){
-      var pts = id==='blitz' ? Math.min(15, val) : id==='detective' ? 5*val : 10;
+      var pts = id==='blitz' ? Math.min(15, val) : id==='btable' ? Math.round(val*10/14) : id==='detective' ? 5*val : 10;
       if(newBest && st.best!=null) pts += 5;
       award(pts);
     }
@@ -859,6 +860,7 @@ function GameScreen({ id, p, update, award }){
       return Object.assign({}, pp, {games:g});
     });
   }
+  if(id==='btable') return <BreathTableGame onResult={result} best={st.best}/>;
   if(id==='race') return <RaceGame onResult={result} best={st.best}/>;
   if(id==='color') return <ColorGame onResult={result}/>;
   if(id==='blitz') return <BlitzGame onResult={result} best={st.best}/>;
@@ -866,6 +868,72 @@ function GameScreen({ id, p, update, award }){
   if(id==='memory') return <MemoryGame onResult={result} best={st.best}/>;
   if(id==='breath') return <BreathSim/>;
   return null;
+}
+
+// ─── Atmungs-Tabelle (Arbeitsblatt Bauch- und Brustatmung) ───────────────────
+function BreathTableGame({ onResult, best }){
+  var T = NAVI_BREATH_TABLE;
+  var [sel, setSel] = useState({});        // key → Index
+  var [checked, setChecked] = useState(false);
+  var [round, setRound] = useState(0);
+  var order = useMemo(function(){
+    var o = {mus:shuffled(T.muscles.opts.map(function(_,i){ return i; }))};
+    T.rows.forEach(function(r){ o[r.key] = shuffled(r.opts.map(function(_,i){ return i; })); });
+    return o;
+  }, [round]);
+  var cells = [];
+  ['Brust','Bauch'].forEach(function(a){
+    cells.push({k:a+'-m', a:a, opts:T.muscles.opts, ord:order.mus, right:T.muscles[a]});
+    ['ein','aus'].forEach(function(ph){ T.rows.forEach(function(r){ cells.push({k:a+'-'+ph+'-'+r.key, a:a, ph:ph, row:r, opts:r.opts, ord:order[r.key], right:T.answer[a][ph][r.key]}); }); });
+  });
+  var allSet = cells.every(function(c){ return sel[c.k]!=null; });
+  var good = cells.filter(function(c){ return sel[c.k]===c.right; }).length;
+  function check(){
+    setChecked(true);
+    cells.forEach(function(c){ tallyAnswer(sel[c.k]===c.right, false, CREDIT.choice); });
+    onResult(good);
+  }
+  function choice(c){
+    return <div key={c.k} style={{display:'flex', flexDirection:'column', gap:4, marginTop:4}}>
+      {c.ord.map(function(i){
+        var on = sel[c.k]===i, isRight = i===c.right;
+        var bg = !checked ? (on ? '#ffe4e6' : 'white') : isRight ? '#dcfce7' : on ? '#fee2e2' : 'white';
+        var bd = !checked ? (on ? C1 : G200) : isRight ? '#16a34a' : on ? '#dc2626' : G200;
+        return <button key={i} disabled={checked} onClick={function(){ var n=Object.assign({},sel); n[c.k]=i; setSel(n); }}
+          style={{textAlign:'left', fontSize:12, padding:'6px 8px', borderRadius:8, border:'1.5px solid '+bd, background:bg, color:G900, cursor:checked?'default':'pointer', touchAction:'manipulation', opacity:checked&&!on&&!isRight?0.5:1}}>
+          {checked&&isRight?'✓ ':checked&&on?'✗ ':''}{c.opts[i]}</button>;
+      })}
+    </div>;
+  }
+  return <div>
+    <div style={{fontSize:12.5, color:G600, marginBottom:8, lineHeight:1.45}}>Vervollständige die Tabelle wie auf dem Arbeitsblatt: Welche Muskeln arbeiten, was passiert beim Ein- und Ausatmen mit Muskeln, Lunge und Luft?{best!=null&&<span> · Rekord: {best}/{cells.length}</span>}</div>
+    {['Brust','Bauch'].map(function(a){
+      return <div key={a} style={card({padding:12})}>
+        <div style={{fontWeight:900, fontSize:16, color:C2}}>{a==='Brust'?'🫁 Brustatmung':'🫃 Bauchatmung'}</div>
+        <div style={{fontSize:12, fontWeight:'bold', color:G700, marginTop:8}}>Beteiligte Muskeln</div>
+        {choice(cells.filter(function(c){ return c.k===a+'-m'; })[0])}
+        {['ein','aus'].map(function(ph){
+          return <div key={ph} style={{marginTop:10, padding:'8px 10px', borderRadius:10, background:ph==='ein'?'#eff6ff':'#fff7ed'}}>
+            <div style={{fontWeight:'bold', fontSize:13.5, color:ph==='ein'?'#1d4ed8':'#c2410c'}}>{ph==='ein'?'⬇️ Einatmen':'⬆️ Ausatmen'}</div>
+            {T.rows.map(function(r){
+              return <div key={r.key} style={{marginTop:6}}>
+                <div style={{fontSize:11.5, fontWeight:'bold', color:G600}}>{r.label}</div>
+                {choice(cells.filter(function(c){ return c.k===a+'-'+ph+'-'+r.key; })[0])}
+              </div>;
+            })}
+          </div>;
+        })}
+      </div>;
+    })}
+    {!checked
+      ? <button disabled={!allSet} onClick={check} style={BtnStyle(allSet?C1:G200, allSet?'white':G500, {width:'100%', padding:'13px', fontSize:15})}>{allSet ? 'Prüfen ✔' : 'Noch '+cells.filter(function(c){ return sel[c.k]==null; }).length+' Felder offen'}</button>
+      : <div style={card({textAlign:'center'})}>
+          <div style={{fontSize:34}}>{good===cells.length?'🏆':good>=cells.length*0.7?'👍':'💪'}</div>
+          <div style={{fontWeight:900, fontSize:17, color:C2}}>{good} von {cells.length} richtig</div>
+          <div style={{fontSize:12, color:G600, margin:'4px 0 10px'}}>Merke: Einatmen = Raum größer = Unterdruck → Luft rein. Ausatmen = Raum kleiner = Überdruck → Luft raus.</div>
+          <button onClick={function(){ setSel({}); setChecked(false); setRound(round+1); window.scrollTo(0,0); }} style={BtnStyle(C1,'white',{width:'100%', padding:'12px'})}>Nochmal</button>
+        </div>}
+  </div>;
 }
 
 // ─── Merk-Tricks ─────────────────────────────────────────────────────────────

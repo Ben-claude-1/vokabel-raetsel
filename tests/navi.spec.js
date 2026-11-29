@@ -207,3 +207,30 @@ test('NAVI: Direktlink #lernkarten, Karte umdrehen, Wusste ich / Nochmal', async
   await expect(page.locator('text=/\\d+\\/\\d+ sicher/').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('NAVI: Atmungs-Tabelle (Arbeitsblatt Bauch-/Brustatmung) komplett richtig', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Spiele")').first().click();
+  await page.locator('button:has-text("Atmungs-Tabelle")').click();
+  // Reihenfolge der Antworten ist gemischt, deshalb per Text wählen (Zellen derselben Zeile teilen die Optionen)
+  const brust = page.locator('div:has(> div:text-is("🫁 Brustatmung"))');
+  const bauch = page.locator('div:has(> div:text-is("🫃 Bauchatmung"))');
+  const sec = (root, ph) => root.locator('div:has(> div:text-is("' + ph + '"))');
+  await brust.locator('button', { hasText: /^Zwischenrippenmuskeln$/ }).click();
+  await bauch.locator('button', { hasText: /^Zwerchfell$/ }).click();
+  const fill = async (root, ph, mus, lun, luf) => {
+    const s = sec(root, ph);
+    await s.locator('button', { hasText: mus }).click();
+    await s.locator('button', { hasText: new RegExp('^' + lun + '$') }).click();
+    await s.locator('button', { hasText: luf }).click();
+  };
+  await fill(brust, '⬇️ Einatmen', 'die Rippen heben sich', 'dehnt sich aus', 'Unterdruck');
+  await fill(brust, '⬆️ Ausatmen', 'die Rippen senken sich', 'wird wieder kleiner', 'Überdruck');
+  await fill(bauch, '⬇️ Einatmen', 'senkt sich ab', 'dehnt sich nach unten aus', 'Unterdruck');
+  await fill(bauch, '⬆️ Ausatmen', 'wölbt sich wieder nach oben', 'wird wieder kleiner', 'Überdruck');
+  await page.locator('button:has-text("Prüfen ✔")').click();
+  await expect(page.locator('text=14 von 14 richtig')).toBeVisible();
+  expect(errors).toEqual([]);
+});

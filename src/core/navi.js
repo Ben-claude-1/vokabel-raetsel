@@ -362,6 +362,26 @@ var NAVI_BREATH_SORT = [
   {s:'Die Lunge dehnt sich nach unten aus.', a:'Bauch'},
 ];
 
+// Tabelle „Bauch- und Brustatmung" (Arbeitsblatt mit Lösungen). Je Zelle die richtige
+// Option aus der Liste der Spalte wählen.
+var NAVI_BREATH_TABLE = {
+  muscles:{opts:['Zwischenrippenmuskeln','Zwerchfell','Herzmuskel','Bauchmuskeln'], Brust:0, Bauch:1},
+  rows:[
+    {key:'mus', label:'Muskulatur', opts:[
+      'ziehen sich zusammen, die Rippen heben sich, der Brustkorb wird weiter',
+      'entspannen sich, die Rippen senken sich, der Brustkorb wird enger',
+      'zieht sich zusammen, senkt sich ab und wird flacher',
+      'entspannt sich und wölbt sich wieder nach oben']},
+    {key:'lun', label:'Lunge', opts:['dehnt sich aus','dehnt sich nach unten aus','wird wieder kleiner']},
+    {key:'luf', label:'Luft', opts:['Unterdruck — Luft strömt in die Lunge hinein','Überdruck — Luft strömt aus der Lunge heraus']},
+  ],
+  // [Atemart][Phase] → Index je Zeile
+  answer:{
+    Brust:{ein:{mus:0, lun:0, luf:0}, aus:{mus:1, lun:2, luf:1}},
+    Bauch:{ein:{mus:2, lun:1, luf:0}, aus:{mus:3, lun:2, luf:1}},
+  },
+};
+
 // Blut-Bestandteile zuordnen.
 var NAVI_BLOOD = [
   {term:'Blutplasma', share:'≈ 55 %', task:'flüssiger Teil, transportiert Nährstoffe, CO₂, Wärme, Hormone'},
@@ -563,5 +583,5 @@ export {
   NAVI_FIGURES, DRAG_NEEDED, TYPE_NEEDED, UNLOCK_PCT,
   emptyProgress, figState, figMode, figMastered, naviProgress, pickQuestions, recordQuestion,
   naviLoad, naviSave, shuffled, questionById,
-  NAVI_CARDS, cardBox, pickCards, recordCard,
+  NAVI_CARDS, cardBox, pickCards, recordCard, NAVI_BREATH_TABLE,
 };
