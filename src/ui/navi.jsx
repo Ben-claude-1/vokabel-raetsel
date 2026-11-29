@@ -73,9 +73,9 @@ var ERI_VOICE = {pitch:1.15};
 // Was bei einer Frage vorgelesen wird: Frage, bei Auswahl auch die Möglichkeiten.
 function questionSpeech(q, order){
   var t = q.q;
-  if(q.t==='mc' && order) t += ' ' + order.map(function(i, k){ return 'Möglichkeit '+(k+1)+': '+q.o[i]+'.'; }).join(' ');
+  if(q.t==='mc' && order) t += ' ' + order.map(function(i, k){ return 'Möglichkeit '+(k+1)+'. '+q.o[i]+'.'; }).join(' ');
   if(q.t==='tf') t += ' Stimmt das, oder stimmt das nicht?';
-  if(q.t==='order' && order) t += ' Die Begriffe: ' + order.map(function(i){ return q.a[i]; }).join(', ') + '.';
+  if(q.t==='order' && order) t += ' Die Begriffe. ' + order.map(function(i){ return q.a[i]+'.'; }).join(' ');
   return t;
 }
 

@@ -235,9 +235,11 @@ test('NaWi: Atmungs-Tabelle (Arbeitsblatt Bauch-/Brustatmung) komplett richtig',
   expect(errors).toEqual([]);
 });
 
-test('NaWi: Vorlesen — Eri, Fragen, Lernkarten, Merk-Tricks', async ({ page }) => {
+test('NaWi: Vorlesen (Systemstimme als Rückfall) — Eri, Fragen, Lernkarten, Merk-Tricks', async ({ page }) => {
   const errors = [];
   await blockWrites(page);
+  // ohne Audio-Manifest gibt es keine MP3s → die Systemstimme springt ein
+  await page.route('**/audio/manifest.json', (r) => r.abort());
   // Sprachausgabe nachbauen: gesprochene Sätze landen in window.__spoken.
   await page.addInitScript(() => {
     window.__spoken = [];
@@ -289,5 +291,41 @@ test('NaWi: Vorlesen — Eri, Fragen, Lernkarten, Merk-Tricks', async ({ page })
   await page.evaluate(() => { window.__spoken = []; });
   await page.locator('button[aria-label="Vorlesen"]').first().click();
   await expect.poll(() => page.evaluate(() => window.__spoken.filter((s) => s !== '<cancel>').length)).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('NaWi: Vorlesen spielt die vorab erzeugten MP3s ab', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await page.addInitScript(() => {
+    window.__played = [];
+    window.__spoken = [];
+    window.Audio = function (url) {
+      const a = { url, pause() {}, play() { window.__played.push(url); setTimeout(() => a.onended && a.onended(), 30); return Promise.resolve(); } };
+      return a;
+    };
+    function U(t) { this.text = t; }
+    window.SpeechSynthesisUtterance = U;
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speaking: false, getVoices() { return []; }, cancel() {},
+      speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 30); },
+    } });
+  });
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Die Reise von Eri")').click();
+  await page.locator('button:has-text("Station 1")').click();
+  await page.locator('button:has-text("🔊 Eri liest vor")').click();
+  await expect.poll(() => page.evaluate(() => window.__played.length)).toBeGreaterThan(2);
+  const played = await page.evaluate(() => window.__played);
+  expect(played[0]).toMatch(/^audio\/de\/[0-9a-f]{14}\.mp3$/);
+  // jede abgespielte Datei muss es wirklich geben
+  for (const u of played.slice(0, 3)) {
+    const res = await page.request.get('/' + u);
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toContain('audio/mpeg');
+  }
+  // Absatz 1 ist vollständig vertont: nichts davon fällt auf die Systemstimme zurück
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.__spoken)).toEqual([]);
   expect(errors).toEqual([]);
 });

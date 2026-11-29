@@ -1,3 +1,5 @@
+import { audioKey } from './audio-key.js';
+
 var VOICE_LANG = { en:'en-GB', es:'es-ES', fr:'fr-FR', la:'it-IT', de:'de-DE' };
 
 function ttsSupported(){ return typeof window !== 'undefined' && 'speechSynthesis' in window; }
@@ -142,21 +144,38 @@ function splitSentences(s){
   var parts = s.match(/[^.!?]+[.!?]*/g) || [s];
   return parts.map(function(t){ return t.trim(); }).filter(function(t){ return /[A-Za-zÄÖÜäöüß0-9]/.test(t); });
 }
+// ─── Vorab erzeugte Audiodateien (neuronale Stimme) ─────────────────────────
+// audio/manifest.json listet, welche Sätze als MP3 vorliegen (erzeugt von
+// scripts/audio/build.mjs). Was dort steht, wird abgespielt; alles andere (und
+// jeder Fehler) fällt auf die Systemstimme zurück.
+var clipSet = null;
+function loadClipManifest(){
+  if(typeof fetch === 'undefined' || typeof Audio === 'undefined') return;
+  fetch('audio/manifest.json', {cache:'no-cache'}).then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(m){ if(m && m.de){ var o = {}; m.de.forEach(function(k){ o[k] = 1; }); clipSet = o; } })
+    .catch(function(){});
+}
+loadClipManifest();
+function voiceTag(opts){ return opts && opts.pitch && opts.pitch > 1 ? 'eri' : 'std'; }
+function clipUrl(part, opts){
+  if(!clipSet) return null;
+  var k = audioKey(voiceTag(opts), part);
+  return clipSet[k] ? 'audio/de/' + k + '.mp3' : null;
+}
+
 // Gibt eine Abbruch-Funktion zurück; opts.onEnd wird am Ende (nicht bei Abbruch) gerufen.
 function speakLong(text, opts){
   opts = opts || {};
-  if(!ttsSupported()) return function(){};
   var parts = splitSentences(readableGerman(text));
   if(!parts.length) return function(){};
+  var haveClips = parts.some(function(p){ return clipUrl(p, opts); });
+  if(!ttsSupported() && !haveClips) return function(){};
   var rate = opts.rate || 0.92;
   var langCode = VOICE_LANG.de;
-  var cancelled = false, i = 0, guard = null;
-  try{ window.speechSynthesis.cancel(); }catch(e){}
-  function next(){
-    if(cancelled) return;
-    if(i >= parts.length){ if(opts.onEnd) opts.onEnd(); return; }
-    var part = parts[i++], done = false;
-    function fin(){ if(done || cancelled) return; done = true; clearTimeout(guard); setTimeout(next, 120); }
+  var cancelled = false, i = 0, guard = null, audio = null;
+  try{ if(ttsSupported()) window.speechSynthesis.cancel(); }catch(e){}
+  function speakSystem(part, fin){
+    if(!ttsSupported()) return fin();
     try{
       var u = new SpeechSynthesisUtterance(part);
       u.lang = langCode; u.rate = rate; u.pitch = opts.pitch || 1;
@@ -167,12 +186,30 @@ function speakLong(text, opts){
       window.speechSynthesis.speak(u);
     }catch(e){ fin(); }
   }
+  function next(){
+    if(cancelled) return;
+    if(i >= parts.length){ if(opts.onEnd) opts.onEnd(); return; }
+    var part = parts[i++], done = false;
+    function fin(){ if(done || cancelled) return; done = true; clearTimeout(guard); setTimeout(next, 120); }
+    var url = clipUrl(part, opts);
+    if(!url) return speakSystem(part, fin);
+    try{
+      audio = new Audio(url);
+      audio.onended = fin;
+      audio.onerror = function(){ if(done || cancelled) return; clearTimeout(guard); speakSystem(part, fin); };
+      // Wird das Abspielen blockiert (z. B. Autoplay), spricht die Systemstimme.
+      var pr = audio.play();
+      if(pr && pr.catch) pr.catch(function(){ if(done || cancelled) return; clearTimeout(guard); speakSystem(part, fin); });
+      guard = setTimeout(fin, 8000 + part.length * 120);
+    }catch(e){ speakSystem(part, fin); }
+  }
   // Chrome braucht nach cancel() einen Moment, sonst wird das erste speak verschluckt.
   setTimeout(next, 60);
   return function(){
     cancelled = true; clearTimeout(guard);
-    try{ window.speechSynthesis.cancel(); }catch(e){}
+    try{ if(audio){ audio.onended = null; audio.onerror = null; audio.pause(); } }catch(e){}
+    try{ if(ttsSupported()) window.speechSynthesis.cancel(); }catch(e){}
   };
 }
 
-export { ttsSupported, speakableText, speak, speakSeq, speakLong, readableGerman, listVoices, getPreferredVoiceURI, setPreferredVoiceURI, VOICE_LANG };
+export { ttsSupported, speakableText, speak, speakSeq, speakLong, readableGerman, splitSentences, listVoices, getPreferredVoiceURI, setPreferredVoiceURI, VOICE_LANG };
