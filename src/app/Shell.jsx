@@ -87,8 +87,8 @@ function ScopeSwitcher({ scopes, scope, onChange, compact }) {
 
 function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers, allCategories, setAllCategories, onLogout, onRefresh, tailInfo, onSwitch }) {
   var isAdmin = !!(player && player.is_admin);
-  // Direktlinks …/#navi (Fach NAVI) und …/#lernkarten (NAVI-Lernkarten) öffnen nach der Anmeldung gleich dort.
-  var naviHash = location.hash==='#navi' || location.hash==='#lernkarten';
+  // Direktlinks …/#nawi bzw. #navi (Fach NaWi) und …/#lernkarten (NaWi-Lernkarten) öffnen nach der Anmeldung gleich dort.
+  var naviHash = location.hash==='#navi' || location.hash==='#nawi' || location.hash==='#lernkarten';
   var [screen, setScreen] = useState(function(){ return !isAdmin && naviHash && naviAllowed(player) ? 'navi' : (isAdmin ? 'admin' : 'home'); });
   var [screenData, setScreenData] = useState(null);
   var [lsRun, setLsRun] = useState(null);
@@ -358,10 +358,10 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
     return null;
   }
 
-  // NAVI ist ein eigenes Fach mit eigenem Kopf und eigener Navigation.
+  // NaWi ist ein eigenes Fach mit eigenem Kopf und eigener Navigation.
   if(screen==='navi'){
     return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
-      <NaviApp player={player} onUpdateScore={handleUpdateScore} initialView={location.hash==='#lernkarten' ? 'cards' : 'home'} onExit={function(){ if(location.hash==='#navi'||location.hash==='#lernkarten') history.replaceState(null,'',location.pathname+location.search); go('home'); }}/>
+      <NaviApp player={player} onUpdateScore={handleUpdateScore} initialView={location.hash==='#lernkarten' ? 'cards' : 'home'} onExit={function(){ if(location.hash==='#navi'||location.hash==='#nawi'||location.hash==='#lernkarten') history.replaceState(null,'',location.pathname+location.search); go('home'); }}/>
     </React.Suspense>;
   }
 
@@ -377,7 +377,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
     grammar:'✏️ Grammar Trainer',stats:'📊 Mein Fortschritt',leaderboard:'🏆 Gesamtrangliste',word_select_trainer:'📝 Trainer',
     scoreboard:'🏆 Meine Sticker',klassenarbeit_player:'📋 Klassenarbeit',klassenarbeit_play:'📋 Klassenarbeit',
     wiederholung:'🔁 Wiederholung',satzvokabel:'🇩🇪 Satzvokabel',
-    wortkreis:'🔤 Wortkreis',vokabelpaare:'🔗 Vokabelpaare',buchstabieren:'✍️ Buchstabieren',navi:'🫀 NAVI'
+    wortkreis:'🔤 Wortkreis',vokabelpaare:'🔗 Vokabelpaare',buchstabieren:'✍️ Buchstabieren',navi:'🫀 NaWi'
   };
 
   var mainScreens = isAdmin
@@ -418,7 +418,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
             {naviAllowed(player)&&<button onClick={function(){go('navi');}} style={{width:'100%',display:'flex',alignItems:'center',gap:12,padding:'14px',marginBottom:14,borderRadius:16,border:'none',cursor:'pointer',textAlign:'left',touchAction:'manipulation',background:'linear-gradient(135deg,#be123c,#7f1d1d)',boxShadow:'0 4px 14px rgba(190,18,60,0.35)'}}>
               <span style={{fontSize:34}}>🫀</span>
               <div style={{flex:1}}>
-                <div style={{fontWeight:'bold',fontSize:15,color:'white'}}>NAVI – Atmung, Blut & Kreislauf</div>
+                <div style={{fontWeight:'bold',fontSize:15,color:'white'}}>NaWi – Atmung, Blut & Kreislauf</div>
                 <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>{daysUntilTest()>0?'Klassenarbeit in '+daysUntilTest()+' Tag'+(daysUntilTest()!==1?'en':'')+' · Schatzkiste freischalten! 🎁':'Geschichte, Bilder beschriften, Spiele'}</div>
               </div>
               <span style={{color:'white',fontSize:20}}>›</span>

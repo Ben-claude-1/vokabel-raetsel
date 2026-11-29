@@ -57,7 +57,7 @@ var SCREEN_GAME = {
 function screenGame(screen){ return SCREEN_GAME[screen] || null; }
 
 var GAME_META = {
-  navi:{icon:'🫀',label:'NAVI'},
+  navi:{icon:'🫀',label:'NaWi'},
   leiterspiel:{icon:'🪜',label:'Leiterspiel'},
   vokabeltrainer:{icon:'📝',label:'Vokabeltrainer'},
   workout:{icon:'🏋️',label:'Workout'},

@@ -1,0 +1,1 @@
+import{a,b,c,d,e}from"./chunk-ADWIAIWY.js";import"./chunk-R2HTZQRH.js";import"./chunk-BZI72Q3L.js";import"./chunk-TQ5WA3ZI.js";e();export{c as KlassenarbeitAdmin,d as KlassenarbeitPlayer,a as KlassenarbeitSetup,b as KlassenarbeitTest};

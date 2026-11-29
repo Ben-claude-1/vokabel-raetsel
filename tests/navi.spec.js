@@ -3,7 +3,7 @@ const path = require('path');
 const os = require('os');
 const { EMMA, login, blockWrites } = require('./helpers');
 
-// NAVI-Fach (Biologie Klasse 7): Startkachel, Beschriften per Ziehen und per
+// NaWi-Fach (Biologie Klasse 7): Startkachel, Beschriften per Ziehen und per
 // Tippen, Geschichte, Spiele und die gesperrte/freigeschaltete Probe-Arbeit.
 // Alle Schreibzugriffe werden abgefangen — Emmas echter Stand bleibt unberührt.
 
@@ -33,11 +33,11 @@ async function openNavi(page, errors) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|presence/.test(m.text())) errors.push(m.text()); });
   await login(page, EMMA);
-  await page.locator('button:has-text("NAVI – Atmung, Blut")').click();
+  await page.locator('button:has-text("NaWi – Atmung, Blut")').click();
   await expect(page.locator('text=Klassenarbeit am 08.12.')).toBeVisible({ timeout: 10000 });
 }
 
-test('NAVI: Kachel, Startseite, Herz per Ziehen beschriften', async ({ page }) => {
+test('NaWi: Kachel, Startseite, Herz per Ziehen beschriften', async ({ page }) => {
   const errors = [];
   const writes = await blockWrites(page);
   await openNavi(page, errors);
@@ -66,7 +66,7 @@ test('NAVI: Kachel, Startseite, Herz per Ziehen beschriften', async ({ page }) =
   expect(errors).toEqual([]);
 });
 
-test('NAVI: nach 2 Ziehrunden wird selbst getippt', async ({ page }) => {
+test('NaWi: nach 2 Ziehrunden wird selbst getippt', async ({ page }) => {
   const errors = [];
   await blockWrites(page);
   await withProgress(page, progress({ fig: { herz: { drag: 2, type: 0, weak: {} } } }));
@@ -102,7 +102,7 @@ async function answerAny(page) {
   await page.locator('button[style*="text-align: left"][style*="border-radius: 10px"]').first().click();
 }
 
-test('NAVI: Station 1 der Geschichte bis zum Ende', async ({ page }) => {
+test('NaWi: Station 1 der Geschichte bis zum Ende', async ({ page }) => {
   const errors = [];
   await blockWrites(page);
   await openNavi(page, errors);
@@ -119,7 +119,7 @@ test('NAVI: Station 1 der Geschichte bis zum Ende', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('NAVI: alle Spiele und Merk-Tricks öffnen', async ({ page }) => {
+test('NaWi: alle Spiele und Merk-Tricks öffnen', async ({ page }) => {
   const errors = [];
   await blockWrites(page);
   await openNavi(page, errors);
@@ -144,14 +144,14 @@ test('NAVI: alle Spiele und Merk-Tricks öffnen', async ({ page }) => {
       await page.locator('button:has-text("Einatmen …")').dispatchEvent('pointerup');
     }
     await page.locator('button:has-text("←")').click(); // zurück zur Spieleliste
-    await page.locator('button:has-text("←")').click(); // zurück zur NAVI-Startseite
+    await page.locator('button:has-text("←")').click(); // zurück zur NaWi-Startseite
   }
   await page.locator('button:has-text("Merk-Tricks")').click();
   await expect(page.locator('text=Der Spiegel-Trick')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('NAVI: freigeschaltete Probe-Klassenarbeit bis zur Note', async ({ page }) => {
+test('NaWi: freigeschaltete Probe-Klassenarbeit bis zur Note', async ({ page }) => {
   const errors = [];
   await blockWrites(page);
   await withProgress(page, progress({ test: { unlocked: true, attempts: [] }, bonus: { unlock: 1 } }));
@@ -179,7 +179,7 @@ test('NAVI: freigeschaltete Probe-Klassenarbeit bis zur Note', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test('NAVI: Direktlink #lernkarten, Karte umdrehen, Wusste ich / Nochmal', async ({ page }) => {
+test('NaWi: Direktlink #lernkarten, Karte umdrehen, Wusste ich / Nochmal', async ({ page }) => {
   const errors = [];
   const writes = await blockWrites(page);
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -202,13 +202,13 @@ test('NAVI: Direktlink #lernkarten, Karte umdrehen, Wusste ich / Nochmal', async
   await expect(page.locator('text=Karte 1 von 3')).toBeVisible();
   await page.waitForTimeout(1800);
   expect(writes.some((w) => w.includes('/settings'))).toBe(true);
-  // zurück zur NAVI-Startseite: Lernkarten-Kachel zeigt den Stand
+  // zurück zur NaWi-Startseite: Lernkarten-Kachel zeigt den Stand
   await page.locator('button:has-text("←")').click();
   await expect(page.locator('text=/\\d+\\/\\d+ sicher/').first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('NAVI: Atmungs-Tabelle (Arbeitsblatt Bauch-/Brustatmung) komplett richtig', async ({ page }) => {
+test('NaWi: Atmungs-Tabelle (Arbeitsblatt Bauch-/Brustatmung) komplett richtig', async ({ page }) => {
   const errors = [];
   await blockWrites(page);
   await openNavi(page, errors);
@@ -232,5 +232,62 @@ test('NAVI: Atmungs-Tabelle (Arbeitsblatt Bauch-/Brustatmung) komplett richtig',
   await fill(bauch, '⬆️ Ausatmen', 'wölbt sich wieder nach oben', 'wird wieder kleiner', 'Überdruck');
   await page.locator('button:has-text("Prüfen ✔")').click();
   await expect(page.locator('text=14 von 14 richtig')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('NaWi: Vorlesen — Eri, Fragen, Lernkarten, Merk-Tricks', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  // Sprachausgabe nachbauen: gesprochene Sätze landen in window.__spoken.
+  await page.addInitScript(() => {
+    window.__spoken = [];
+    function U(t) { this.text = t; }
+    window.SpeechSynthesisUtterance = U;
+    const synth = {
+      speaking: false, getVoices() { return []; }, cancel() { window.__spoken.push('<cancel>'); },
+      speak(u) { window.__spoken.push(u.text); setTimeout(() => { if (u.onend) u.onend(); }, 30); },
+    };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+  });
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Die Reise von Eri")').click();
+  await page.locator('button:has-text("Station 1")').click();
+
+  // Eri liest vor: ganzer Absatz, ohne Emoji, satzweise
+  await page.locator('button:has-text("🔊 Eri liest vor")').click();
+  await expect.poll(() => page.evaluate(() => window.__spoken.filter((s) => s !== '<cancel>').length)).toBeGreaterThan(2);
+  let spoken = await page.evaluate(() => window.__spoken.filter((s) => s !== '<cancel>'));
+  expect(spoken[0]).toBe('Hallo, ich bin Eri!');
+  expect(spoken.join(' ')).toContain('Erythrozyt');
+  expect(spoken.join(' ')).not.toMatch(/🔴/);
+
+  // „Eri liest immer vor" → nächster Absatz startet von selbst
+  await page.locator('label:has-text("Eri liest immer vor") input').check();
+  await page.evaluate(() => { window.__spoken = []; });
+  await page.locator('button:has-text("Weiter ▶")').click();
+  await expect.poll(() => page.evaluate(() => window.__spoken.join(' '))).toContain('Mein Job');
+
+  // Frage vorlesen
+  await page.locator('button:has-text("Weiter — Eri hat eine Frage")').click();
+  await page.evaluate(() => { window.__spoken = []; });
+  await page.locator('button[aria-label="Vorlesen"]').first().click();
+  await expect.poll(() => page.evaluate(() => window.__spoken.filter((s) => s !== '<cancel>').length)).toBeGreaterThan(0);
+
+  // Lernkarten: Vorderseite vorlesen, ohne die Karte umzudrehen
+  await page.locator('button:has-text("←")').click();
+  await page.locator('button:has-text("←")').click();
+  await page.locator('button:has-text("Lernkarten")').first().click();
+  await page.locator('button:has-text("Alles gemischt")').click();
+  await page.evaluate(() => { window.__spoken = []; });
+  await page.locator('[data-card] button[aria-label="Vorlesen"]').first().click();
+  await expect.poll(() => page.evaluate(() => window.__spoken.filter((s) => s !== '<cancel>').length)).toBeGreaterThan(0);
+  await expect(page.locator('button:has-text("Umdrehen 🔄")')).toBeVisible();
+
+  // Merk-Tricks
+  await page.locator('button:has-text("←")').click();
+  await page.locator('button:has-text("Merk-Tricks")').first().click();
+  await page.evaluate(() => { window.__spoken = []; });
+  await page.locator('button[aria-label="Vorlesen"]').first().click();
+  await expect.poll(() => page.evaluate(() => window.__spoken.filter((s) => s !== '<cancel>').length)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

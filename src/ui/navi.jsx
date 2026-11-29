@@ -1,4 +1,4 @@
-// NAVI — eigenes Fach für die Klassenarbeit „Atmung, Blut und Kreislaufsystem".
+// NaWi (intern „navi“) — eigenes Fach für die Klassenarbeit „Atmung, Blut und Kreislaufsystem".
 //
 // Eine abgeschlossene Mini-App innerhalb der Lern-App (eigener Kopf, eigene
 // Navigation, keine Sprach-Menüs):
@@ -20,6 +20,7 @@ import {
   NAVI_CARDS, cardBox, pickCards, recordCard, NAVI_BREATH_TABLE,
 } from '../core/navi.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react.js';
+import { speakLong, ttsSupported } from '../core/tts.js';
 import { BtnStyle, G100, G200, G400, G500, G600, G700, G900, GR, RE } from '../core/theme.js';
 import { BreathArt, HEART_REGIONS, HEART_REGION_NAMES, HeartArt, LabelRound, NAVI_FIG } from './navi-figures.jsx';
 
@@ -30,7 +31,54 @@ function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth
 function card(extra){ return Object.assign({background:'white', borderRadius:14, border:'1px solid '+G200, padding:14, marginBottom:10, boxShadow:'0 1px 4px rgba(0,0,0,0.05)'}, extra||{}); }
 function tile(extra){ return Object.assign({display:'flex', alignItems:'center', gap:12, width:'100%', padding:'12px 14px', marginBottom:8, borderRadius:14, border:'1px solid '+G200, background:'white', cursor:'pointer', textAlign:'left', touchAction:'manipulation', boxShadow:'0 1px 4px rgba(0,0,0,0.06)'}, extra||{}); }
 
+// ─── Vorlesen ────────────────────────────────────────────────────────────────
+// Immer nur ein Text gleichzeitig: Startet ein Knopf, hört der vorige auf.
+var activeStop = null;
+function stopReading(){ if(activeStop){ var f = activeStop; activeStop = null; f(); } }
+var AUTO_KEY = 'nawi_eri_autoread';
+function autoReadOn(){ try{ return localStorage.getItem(AUTO_KEY)==='1'; }catch(e){ return false; } }
+function setAutoRead(on){ try{ localStorage.setItem(AUTO_KEY, on?'1':'0'); }catch(e){} }
+
+function useReader(){
+  var [on, setOn] = useState(false);
+  var mine = useRef(null);
+  function stop(){ if(mine.current && activeStop===mine.current) stopReading(); }
+  function start(text, opts){
+    stopReading();
+    var cancel = null;
+    var self = function(){ if(cancel) cancel(); setOn(false); };
+    mine.current = self; activeStop = self;
+    setOn(true);
+    cancel = speakLong(text, Object.assign({}, opts||{}, {onEnd:function(){ if(activeStop===self) activeStop = null; setOn(false); }}));
+  }
+  useEffect(function(){ return stop; }, []);
+  return {on:on, start:start, stop:stop};
+}
+
+// 🔊-Knopf: liest text vor, nochmal tippen = stopp. Klicks gehen nicht an
+// umgebende Elemente (z. B. Lernkarte umdrehen).
+function ReadButton({ text, opts, label, style }){
+  var r = useReader();
+  if(!ttsSupported() || !text) return null;
+  return <button type="button" aria-label={r.on ? 'Vorlesen stoppen' : 'Vorlesen'} data-read={r.on?'on':'off'}
+    onClick={function(e){ e.stopPropagation(); if(r.on) r.stop(); else r.start(text, opts); }}
+    style={Object.assign({border:'1px solid '+(r.on?C1:'#fecdd3'), background:r.on?C1:'white', color:r.on?'white':C1, borderRadius:16,
+      padding:label?'4px 10px':'3px 8px', fontSize:label?12.5:14, lineHeight:1.2, cursor:'pointer', touchAction:'manipulation', flexShrink:0, fontWeight:'bold'}, style||{})}>
+    {r.on ? '⏹' : '🔊'}{label ? ' '+(r.on ? 'Stopp' : label) : ''}
+  </button>;
+}
+var ERI_VOICE = {pitch:1.15};
+
 // ─── Frage-Karte ─────────────────────────────────────────────────────────────
+// Was bei einer Frage vorgelesen wird: Frage, bei Auswahl auch die Möglichkeiten.
+function questionSpeech(q, order){
+  var t = q.q;
+  if(q.t==='mc' && order) t += ' ' + order.map(function(i, k){ return 'Möglichkeit '+(k+1)+': '+q.o[i]+'.'; }).join(' ');
+  if(q.t==='tf') t += ' Stimmt das, oder stimmt das nicht?';
+  if(q.t==='order' && order) t += ' Die Begriffe: ' + order.map(function(i){ return q.a[i]; }).join(', ') + '.';
+  return t;
+}
+
 function QuestionCard({ q, onDone }){
   var [ans, setAns] = useState(null);       // {ok, typo, given}
   var [input, setInput] = useState('');
@@ -59,13 +107,19 @@ function QuestionCard({ q, onDone }){
     </div>
     {q.t==='type'&&(!ans.ok||ans.typo)&&<div style={{fontSize:13, marginBottom:4}}>Richtig: <b>{q.a[0]}</b></div>}
     {q.t==='order'&&!ans.ok&&<div style={{fontSize:12, marginBottom:4}}>Richtig: <b>{q.a.join(' → ')}</b></div>}
-    <div style={{fontSize:12.5, color:G600, lineHeight:1.45}}>{q.x}</div>
+    <div style={{display:'flex', gap:8, alignItems:'flex-start'}}>
+      <div style={{flex:1, fontSize:12.5, color:G600, lineHeight:1.45}}>{q.x}</div>
+      <ReadButton text={(q.t==='type'&&(!ans.ok||ans.typo) ? 'Richtig ist: '+q.a[0]+'. ' : '')+q.x}/>
+    </div>
     <button onClick={function(){ onDone(ans.ok); }} style={BtnStyle(C1,'white',{width:'100%', padding:'11px', fontSize:15, marginTop:10})}>Weiter ▶</button>
   </div>;
 
   return <div style={card()}>
     <div style={{fontSize:11, color:G400, marginBottom:4}}>{(NAVI_TOPICS[q.topic]||{}).icon} {(NAVI_TOPICS[q.topic]||{}).label}</div>
-    <div style={{fontSize:15.5, fontWeight:'bold', color:G900, lineHeight:1.4, marginBottom:12}}>{q.q}</div>
+    <div style={{display:'flex', gap:8, alignItems:'flex-start', marginBottom:12}}>
+      <div style={{flex:1, fontSize:15.5, fontWeight:'bold', color:G900, lineHeight:1.4}}>{q.q}</div>
+      <ReadButton text={questionSpeech(q, order)}/>
+    </div>
 
     {q.t==='mc'&&order.map(function(i){
       var isA = i===q.a, chosen = ans && ans.given===i;
@@ -234,6 +288,16 @@ function StoryMap({ p, go }){
   </div>;
 }
 
+// Vorlese-Knopf in Eris Sprechblase; mit „immer vorlesen“ startet er von selbst.
+function EriReader({ text, auto }){
+  var r = useReader();
+  useEffect(function(){ if(auto && ttsSupported()) r.start(text, ERI_VOICE); }, []);
+  if(!ttsSupported()) return null;
+  return <button type="button" data-read={r.on?'on':'off'} onClick={function(){ if(r.on) r.stop(); else r.start(text, ERI_VOICE); }}
+    style={{border:'1px solid '+C1, background:r.on?C1:'white', color:r.on?'white':C1, borderRadius:16, padding:'5px 12px', fontSize:13, fontWeight:'bold', cursor:'pointer', touchAction:'manipulation'}}>
+    {r.on ? '⏹ Stopp' : '🔊 Eri liest vor'}</button>;
+}
+
 function StationPlayer({ station, p, update, award, go }){
   var [idx, setIdx] = useState(0);
   var [phase, setPhase] = useState('read');      // read | ask | retry | done
@@ -243,6 +307,8 @@ function StationPlayer({ station, p, update, award, go }){
   var [qKey, setQKey] = useState(0);
   var topRef = useRef(null);
   var text = station.text, ask = station.ask;
+  var [auto, setAuto] = useState(autoReadOn);
+  useEffect(function(){ if(phase!=='read') stopReading(); }, [phase]);
   var wasDone = !!(p.st[station.n] && p.st[station.n].done);
 
   useEffect(function(){ if(topRef.current) topRef.current.scrollIntoView({block:'start'}); }, [idx, phase]);
@@ -301,7 +367,14 @@ function StationPlayer({ station, p, update, award, go }){
       {idx>0&&<div style={{fontSize:12, color:G400, marginBottom:8, lineHeight:1.4, maxHeight:60, overflow:'hidden', WebkitMaskImage:'linear-gradient(#000,transparent)'}}>{text[idx-1]}</div>}
       <div style={{display:'flex', gap:10, alignItems:'flex-start'}}>
         <div style={{width:42, height:42, borderRadius:21, background:'radial-gradient(circle at 50% 50%,#fca5a5 0 30%,#dc2626 31%)', flexShrink:0, boxShadow:'0 2px 6px rgba(220,38,38,0.4)'}}/>
-        <div style={{flex:1, background:CL, border:'1px solid #fecdd3', borderRadius:'4px 16px 16px 16px', padding:'12px 14px', fontSize:15, lineHeight:1.55, color:G900}}>{text[idx]}</div>
+        <div style={{flex:1, background:CL, border:'1px solid #fecdd3', borderRadius:'4px 16px 16px 16px', padding:'12px 14px', fontSize:15, lineHeight:1.55, color:G900}}>
+          {text[idx]}
+          <div style={{display:'flex', gap:8, alignItems:'center', marginTop:10, flexWrap:'wrap'}}>
+            <EriReader key={station.n+'-'+idx} text={text[idx]} auto={auto}/>
+            {ttsSupported()&&<label style={{display:'flex', alignItems:'center', gap:5, fontSize:12, color:G600, cursor:'pointer'}}>
+              <input type="checkbox" checked={auto} onChange={function(e){ setAutoRead(e.target.checked); setAuto(e.target.checked); }}/> Eri liest immer vor</label>}
+          </div>
+        </div>
       </div>
       <button onClick={afterRead} style={BtnStyle(C1,'white',{width:'100%', padding:'13px', fontSize:15, marginTop:14})}>
         {(ask[idx]||[]).length ? 'Weiter — Eri hat eine Frage ❓' : 'Weiter ▶'}</button>
@@ -525,11 +598,13 @@ function CardsScreen({ p, update, award }){
         <div style={card({position:'absolute', inset:0, margin:0, backfaceVisibility:'hidden', WebkitBackfaceVisibility:'hidden', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', textAlign:'center', background:'linear-gradient(135deg,white,'+CL+')', border:'2px solid #fecdd3'})}>
           <div style={{fontSize:11, color:C1, marginBottom:10}}>{NAVI_TOPICS[c.topic].icon} {NAVI_TOPICS[c.topic].label}</div>
           <div style={{fontWeight:'bold', fontSize:19, color:C2, lineHeight:1.35}}>{c.f}</div>
-          <div style={{fontSize:11.5, color:G400, marginTop:16}}>👆 Antippen zum Umdrehen</div>
+          {!flip&&<ReadButton key={c.id+'f'} text={c.f} style={{marginTop:12}}/>}
+          <div style={{fontSize:11.5, color:G400, marginTop:12}}>👆 Antippen zum Umdrehen</div>
         </div>
         <div style={card({position:'absolute', inset:0, margin:0, backfaceVisibility:'hidden', WebkitBackfaceVisibility:'hidden', transform:'rotateY(180deg)', display:'flex', flexDirection:'column', justifyContent:'center', background:'#f0fdf4', border:'2px solid #86efac', overflow:'auto'})}>
           <div style={{fontSize:11, color:'#166534', marginBottom:6, textAlign:'center'}}>{c.f}</div>
           <div style={{fontSize:15.5, color:G900, lineHeight:1.5, whiteSpace:'pre-line', textAlign:'center'}}>{c.b}</div>
+          {flip&&<div style={{textAlign:'center', marginTop:10}}><ReadButton key={c.id+'b'} text={c.b}/></div>}
         </div>
       </div>
     </div>
@@ -940,7 +1015,10 @@ function BreathTableGame({ onResult, best }){
 function TipsScreen(){
   return <div>{NAVI_TIPS.map(function(t, i){
     return <div key={i} style={card({borderLeft:'5px solid '+C1})}>
-      <div style={{fontWeight:'bold', fontSize:14.5, color:C2, marginBottom:5}}>{t.icon} {t.title}</div>
+      <div style={{display:'flex', gap:8, alignItems:'center', marginBottom:5}}>
+        <div style={{flex:1, fontWeight:'bold', fontSize:14.5, color:C2}}>{t.icon} {t.title}</div>
+        <ReadButton text={t.title+'. '+t.text}/>
+      </div>
       <div style={{fontSize:13.5, color:G700, lineHeight:1.55, whiteSpace:'pre-line'}}>{t.text}</div>
     </div>;
   })}</div>;
@@ -1229,12 +1307,12 @@ function TestScreen({ p, update, award, go }){
           <span>{r>=0.85?'🟢':r>=0.6?'🟡':'🔴'}</span><span style={{flex:1, fontSize:12.5}}>{k+1}. {x.title}</span><b style={{fontSize:13}}>{x.s}/{x.m}</b></div>; })}
     </div>
     <button onClick={function(){ setPhase('intro'); }} style={BtnStyle(C1,'white',{width:'100%', padding:'12px', fontSize:14, marginBottom:8})}>Nochmal mit neuen Aufgaben</button>
-    <button onClick={function(){ go('home'); }} style={BtnStyle(G100,G600,{width:'100%', padding:'10px'})}>Zur NAVI-Startseite</button>
+    <button onClick={function(){ go('home'); }} style={BtnStyle(G100,G600,{width:'100%', padding:'10px'})}>Zur NaWi-Startseite</button>
   </div>;
 }
 
 // ─── Rahmen ──────────────────────────────────────────────────────────────────
-var TITLES = {home:'🫀 NAVI', story:'📖 Die Reise von Eri', station:'📖 Die Reise von Eri', labs:'🖍️ Beschriften-Labor', lab:'🖍️ Beschriften-Labor',
+var TITLES = {home:'🫀 NaWi', story:'📖 Die Reise von Eri', station:'📖 Die Reise von Eri', labs:'🖍️ Beschriften-Labor', lab:'🖍️ Beschriften-Labor',
   quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', test:'🏆 Probe-Klassenarbeit'};
 var BACK = {cards:'home', story:'home', station:'story', labs:'home', lab:'labs', quiz:'home', games:'home', game:'games', tips:'home', test:'home'};
 
@@ -1266,8 +1344,8 @@ function NaviApp({ player, onUpdateScore, onExit, initialView }){
     onUpdateScore && onUpdateScore(pts);
     setToast('+'+pts); clearTimeout(award._t); award._t = setTimeout(function(){ setToast(null); }, 1200);
   }
-  function go(v, arg){ setView({v:v, arg:arg}); window.scrollTo(0,0); }
-  function back(){ if(view.v==='home') onExit(); else go(BACK[view.v]||'home', view.v==='lab'||view.v==='game'||view.v==='station' ? undefined : undefined); }
+  function go(v, arg){ stopReading(); setView({v:v, arg:arg}); window.scrollTo(0,0); }
+  function back(){ stopReading(); if(view.v==='home') onExit(); else go(BACK[view.v]||'home', view.v==='lab'||view.v==='game'||view.v==='station' ? undefined : undefined); }
 
   var body = null;
   if(!p) body = <div style={{textAlign:'center', padding:40, color:G400}}>Lade …</div>;
@@ -1288,7 +1366,7 @@ function NaviApp({ player, onUpdateScore, onExit, initialView }){
     <div style={{background:'linear-gradient(135deg,'+C1+','+C2+')', padding:'12px 14px', display:'flex', alignItems:'center', gap:10, position:'sticky', top:0, zIndex:50}}>
       <button onClick={back} style={{background:'rgba(255,255,255,0.2)', border:'none', color:'white', padding:'5px 10px', borderRadius:8, cursor:'pointer', fontSize:14, touchAction:'manipulation'}}>←</button>
       <div style={{flex:1}}>
-        <div style={{fontWeight:'bold', fontSize:15, color:'white'}}>{TITLES[view.v]||'NAVI'}</div>
+        <div style={{fontWeight:'bold', fontSize:15, color:'white'}}>{TITLES[view.v]||'NaWi'}</div>
         <div style={{fontSize:10, color:'rgba(255,255,255,0.75)'}}>Atmung, Blut & Kreislauf · {player&&player.name}</div>
       </div>
       <div style={{fontSize:12, color:'white', fontWeight:'bold', position:'relative'}}>

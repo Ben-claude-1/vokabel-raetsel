@@ -124,4 +124,55 @@ function speakSeq(parts, lang, opts){
   };
 }
 
-export { ttsSupported, speakableText, speak, speakSeq, listVoices, getPreferredVoiceURI, setPreferredVoiceURI, VOICE_LANG };
+// ─── Längere deutsche Texte vorlesen (NaWi: Eris Geschichte, Fragen, Karten) ──
+// Anders als speak(): ganzer Text, nicht nur die erste Variante. Zeichen, die
+// die Stimme falsch oder gar nicht spricht (Emojis, ₂, →, ≈ …), werden vorher
+// in Wörter übersetzt. Satzweise, weil iOS lange Äußerungen abschneidet.
+function readableGerman(raw){
+  var s = String(raw||'');
+  s = s.replace(/CO₂/g, 'C O 2').replace(/O₂/g, 'O 2').replace(/H₂O/g, 'H 2 O')
+       .replace(/C₆H₁₂O₆/g, 'C 6 H 12 O 6').replace(/m²/g, ' Quadratmeter')
+       .replace(/≈\s*/g, 'etwa ').replace(/\s*→\s*/g, ', dann ').replace(/\s*[—–]\s*/g, ', ')
+       .replace(/\s*\/\s*/g, ' oder ').replace(/[•…]/g, ' ').replace(/\n+/g, '. ')
+       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
+       .replace(/[„“"»«]/g, '').replace(/\s*\.\s*\.(\s*\.)*/g, '. ').replace(/\s+([,.!?])/g, '$1');
+  return s.replace(/\s+/g, ' ').trim();
+}
+function splitSentences(s){
+  var parts = s.match(/[^.!?]+[.!?]*/g) || [s];
+  return parts.map(function(t){ return t.trim(); }).filter(function(t){ return /[A-Za-zÄÖÜäöüß0-9]/.test(t); });
+}
+// Gibt eine Abbruch-Funktion zurück; opts.onEnd wird am Ende (nicht bei Abbruch) gerufen.
+function speakLong(text, opts){
+  opts = opts || {};
+  if(!ttsSupported()) return function(){};
+  var parts = splitSentences(readableGerman(text));
+  if(!parts.length) return function(){};
+  var rate = opts.rate || 0.92;
+  var langCode = VOICE_LANG.de;
+  var cancelled = false, i = 0, guard = null;
+  try{ window.speechSynthesis.cancel(); }catch(e){}
+  function next(){
+    if(cancelled) return;
+    if(i >= parts.length){ if(opts.onEnd) opts.onEnd(); return; }
+    var part = parts[i++], done = false;
+    function fin(){ if(done || cancelled) return; done = true; clearTimeout(guard); setTimeout(next, 120); }
+    try{
+      var u = new SpeechSynthesisUtterance(part);
+      u.lang = langCode; u.rate = rate; u.pitch = opts.pitch || 1;
+      var v = pickVoice(langCode); if(v) u.voice = v;
+      u.onend = fin; u.onerror = fin;
+      // Notfall-Timer (iOS feuert onend nicht immer): großzügig nach Textlänge.
+      guard = setTimeout(fin, 2500 + part.length * 110 / rate);
+      window.speechSynthesis.speak(u);
+    }catch(e){ fin(); }
+  }
+  // Chrome braucht nach cancel() einen Moment, sonst wird das erste speak verschluckt.
+  setTimeout(next, 60);
+  return function(){
+    cancelled = true; clearTimeout(guard);
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+  };
+}
+
+export { ttsSupported, speakableText, speak, speakSeq, speakLong, readableGerman, listVoices, getPreferredVoiceURI, setPreferredVoiceURI, VOICE_LANG };
