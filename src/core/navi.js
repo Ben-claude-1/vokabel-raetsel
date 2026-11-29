@@ -377,12 +377,99 @@ function naviGrade(pct){
 }
 
 // ─── Fortschritt ─────────────────────────────────────────────────────────────
+// ─── Lernkarten (Karteikasten) ───────────────────────────────────────────────
+// f = Vorderseite (Frage/Begriff), b = Rückseite. box 0–3, ab box 2 „sicher".
+var NAVI_CARDS = [
+  // Luft
+  {id:'c-l1', topic:'luft', f:'Woraus besteht die Luft, die wir einatmen?', b:'≈ 78 % Stickstoff\n≈ 21 % Sauerstoff\n≈ 0,04 % Kohlenstoffdioxid\n(Rest: Edelgase wie Argon)'},
+  {id:'c-l2', topic:'luft', f:'Wie ändert sich die Luft beim Atmen?', b:'Eingeatmet: 21 % O₂, 0,04 % CO₂\nAusgeatmet: ≈ 16 % O₂, ≈ 4 % CO₂\n→ 100-mal so viel CO₂!'},
+  {id:'c-l3', topic:'luft', f:'Wie heißen die beiden Atemgase?', b:'Sauerstoff (O₂) — wird aufgenommen\nKohlenstoffdioxid (CO₂) — wird abgegeben'},
+  {id:'c-l4', topic:'luft', f:'Kalkwasser-Versuch: Was zeigt er?', b:'Kalkwasser wird durch CO₂ milchig-trüb.\nAusgeatmete Luft trübt es schnell → sie enthält viel CO₂.'},
+  // Weg der Luft
+  {id:'c-w1', topic:'weg', f:'Weg der Luft beim Einatmen?', b:'Nase → Rachen → Luftröhre → Bronchien → Bronchiolen → Lungenbläschen (Alveolen)'},
+  {id:'c-w2', topic:'weg', f:'Was macht die Nase mit der Luft?', b:'Sie erwärmt, befeuchtet und reinigt die Luft (Härchen + Schleim).'},
+  {id:'c-w3', topic:'weg', f:'Bronchien', b:'Die zwei Äste, in die sich die Luftröhre teilt — je einer pro Lungenflügel. Sie verzweigen sich zu Bronchiolen.'},
+  {id:'c-w4', topic:'weg', f:'Alveolen', b:'= Lungenbläschen. ≈ 300 Millionen, zusammen ≈ 100 m² Oberfläche (ein halber Tennisplatz). Hier findet der Gasaustausch statt.'},
+  {id:'c-w5', topic:'weg', f:'Warum ist eine große Oberfläche der Lunge wichtig?', b:'Je größer die Oberfläche, desto mehr Sauerstoff kann gleichzeitig ins Blut übergehen.'},
+  {id:'c-w6', topic:'weg', f:'Luftröhre und Speiseröhre — was verhindert Verschlucken?', b:'Der Kehldeckel verschließt beim Schlucken die Luftröhre.'},
+  // Atmung
+  {id:'c-a1', topic:'atmung', f:'Hat die Lunge eigene Muskeln?', b:'Nein! Zwerchfell und Zwischenrippenmuskeln bewegen sie. Die Lunge folgt nur dem Brustraum.'},
+  {id:'c-a2', topic:'atmung', f:'Brustatmung — Einatmen', b:'Zwischenrippenmuskeln ziehen sich zusammen → Rippen heben sich → Brustraum größer → Unterdruck → Luft strömt ein.'},
+  {id:'c-a3', topic:'atmung', f:'Bauchatmung — Einatmen', b:'Zwerchfell zieht sich zusammen → senkt sich, wird flach → Brustraum größer → Unterdruck → Luft strömt ein.'},
+  {id:'c-a4', topic:'atmung', f:'Ausatmen (beide Atemarten)', b:'Muskeln entspannen sich → Rippen senken sich / Zwerchfell wölbt sich nach oben → Brustraum kleiner → Überdruck → Luft strömt aus.'},
+  {id:'c-a5', topic:'atmung', f:'Zwerchfell', b:'Kuppelförmiger Muskel unter der Lunge. Trennt Brust- und Bauchraum. Zuständig für die Bauchatmung.'},
+  {id:'c-a6', topic:'atmung', f:'Unterdruck oder Überdruck beim EINatmen?', b:'Unterdruck! Der Brustraum wird größer, der Druck in der Lunge sinkt → Luft wird hineingesaugt.\n(Luft strömt immer von viel Druck zu wenig Druck.)'},
+  {id:'c-a7', topic:'atmung', f:'Wann Bauch-, wann Brustatmung?', b:'In Ruhe vor allem Bauchatmung (Zwerchfell). Bei Anstrengung kommt die Brustatmung dazu.'},
+  // Gasaustausch
+  {id:'c-g1', topic:'gas', f:'Gasaustausch in der Lunge — was passiert?', b:'Sauerstoff wandert aus der Alveole ins Blut der Kapillare.\nKohlenstoffdioxid wandert aus dem Blut in die Alveole und wird ausgeatmet.'},
+  {id:'c-g2', topic:'gas', f:'Warum klappt der Gasaustausch so gut?', b:'Hauchdünne Wände (Alveole + Kapillare), riesige Oberfläche, dichtes Kapillarnetz.'},
+  {id:'c-g3', topic:'gas', f:'Kapillaren', b:'Haargefäße — winzig dünne Blutgefäße. Hier tauschen Blut und Gewebe/Alveolen Stoffe aus.'},
+  {id:'c-g4', topic:'gas', f:'Gasaustausch im Körpergewebe', b:'Umgekehrt wie in der Lunge: O₂ geht aus dem Blut in die Zellen, CO₂ aus den Zellen ins Blut.'},
+  {id:'c-g5', topic:'gas', f:'Wer transportiert den Sauerstoff im Blut?', b:'Die roten Blutzellen mit ihrem roten Farbstoff Hämoglobin.'},
+  // Zellatmung
+  {id:'c-z1', topic:'zell', f:'Wortgleichung der Zellatmung', b:'Glukose + Sauerstoff → Kohlenstoffdioxid + Wasser + Energie (ATP + Wärme)'},
+  {id:'c-z2', topic:'zell', f:'Wo findet die Zellatmung statt?', b:'In den Mitochondrien — den „Kraftwerken der Zelle".'},
+  {id:'c-z3', topic:'zell', f:'Wofür braucht der Körper die Energie?', b:'Bewegung (Muskeln), Wachstum, Körperwärme, Denken — für alle Lebensvorgänge.'},
+  {id:'c-z4', topic:'zell', f:'Warum atmen wir beim Sport schneller?', b:'Muskeln brauchen mehr Energie → mehr Zellatmung → mehr O₂ nötig und mehr CO₂ muss raus. Auch das Herz schlägt schneller.'},
+  {id:'c-z5', topic:'zell', f:'Woher kommt die Glukose?', b:'Aus der Nahrung (Verdauung im Darm) — das Blut bringt sie zu den Zellen.'},
+  // Herz
+  {id:'c-h1', topic:'herz', f:'Die vier Räume des Herzens', b:'Rechter Vorhof, rechte Kammer, linker Vorhof, linke Kammer.'},
+  {id:'c-h2', topic:'herz', f:'Rechte Herzhälfte — welches Blut?', b:'Sauerstoffarmes Blut (blau). Kommt aus dem Körper, wird zur Lunge gepumpt.'},
+  {id:'c-h3', topic:'herz', f:'Linke Herzhälfte — welches Blut?', b:'Sauerstoffreiches Blut (rot). Kommt aus der Lunge, wird in den Körper gepumpt.'},
+  {id:'c-h4', topic:'herz', f:'Herzscheidewand', b:'Trennt rechte und linke Herzhälfte — damit sich sauerstoffarmes und -reiches Blut nicht mischen.'},
+  {id:'c-h5', topic:'herz', f:'Segelklappen', b:'Liegen zwischen Vorhof und Kammer. Verhindern, dass Blut in den Vorhof zurückfließt.'},
+  {id:'c-h6', topic:'herz', f:'Taschenklappen', b:'Liegen zwischen Kammer und Arterie (Aorta bzw. Lungenarterie). Verhindern Rückfluss in die Kammer.'},
+  {id:'c-h7', topic:'herz', f:'Warum hat die linke Kammer die dickste Wand?', b:'Sie pumpt das Blut durch den ganzen Körper — dafür braucht sie am meisten Kraft.'},
+  {id:'c-h8', topic:'herz', f:'Abbildung: Wo ist die rechte Herzhälfte?', b:'Auf deiner LINKEN Bildseite! Das Herz schaut dich an (Spiegel-Trick).'},
+  {id:'c-h9', topic:'herz', f:'Herzschlag: zwei Phasen', b:'Kammern ziehen sich zusammen → Blut wird in die Arterien gepresst.\nKammern entspannen → füllen sich aus den Vorhöfen.'},
+  // Kreislauf
+  {id:'c-k1', topic:'kreis', f:'Lungenkreislauf (kleiner Kreislauf)', b:'Rechte Kammer → Lungenarterie → Lunge (CO₂ raus, O₂ rein) → Lungenvene → linker Vorhof.'},
+  {id:'c-k2', topic:'kreis', f:'Körperkreislauf (großer Kreislauf)', b:'Linke Kammer → Aorta → Körper (O₂ abgeben, CO₂ aufnehmen) → Hohlvenen → rechter Vorhof.'},
+  {id:'c-k3', topic:'kreis', f:'Weg des Blutes ab der linken Herzhälfte', b:'Linker Vorhof → linke Kammer → Aorta → Körper → Hohlvenen → rechter Vorhof → rechte Kammer → Lungenarterie → Lunge → Lungenvene → linker Vorhof'},
+  {id:'c-k4', topic:'kreis', f:'Aorta', b:'Die große Körperarterie (Hauptschlagader). Bringt sauerstoffreiches Blut aus der linken Kammer in den Körper.'},
+  {id:'c-k5', topic:'kreis', f:'Lungenarterie — welches Blut?', b:'Sauerstoffarmes Blut! Sie heißt Arterie, weil sie VOM Herzen wegführt (zur Lunge).'},
+  {id:'c-k6', topic:'kreis', f:'Lungenvene — welches Blut?', b:'Sauerstoffreiches Blut! Sie führt ZUM Herzen (in den linken Vorhof).'},
+  {id:'c-k7', topic:'kreis', f:'Hohlvenen', b:'Obere und untere Hohlvene bringen sauerstoffarmes Blut aus dem Körper in den rechten Vorhof.'},
+  {id:'c-k8', topic:'kreis', f:'Warum „doppelter Kreislauf"?', b:'Das Blut fließt bei einer Runde zweimal durchs Herz: einmal durch die rechte, einmal durch die linke Hälfte.'},
+  // Gefäße
+  {id:'c-v1', topic:'gefaess', f:'Arterien', b:'Führen das Blut VOM Herzen weg. Dicke, elastische, muskulöse Wand (hoher Druck). Hier fühlt man den Puls.'},
+  {id:'c-v2', topic:'gefaess', f:'Venen', b:'Führen das Blut ZUM Herzen hin. Dünnere Wand, haben Venenklappen.'},
+  {id:'c-v3', topic:'gefaess', f:'Venenklappen', b:'Wie Ventile: lassen das Blut nur Richtung Herz fließen, verhindern das Zurückfließen (z. B. in den Beinen).'},
+  {id:'c-v4', topic:'gefaess', f:'Was hilft dem Blut in den Venen zurück zum Herzen?', b:'Venenklappen + Muskelpumpe: Bewegte Muskeln drücken die Venen zusammen.'},
+  {id:'c-v5', topic:'gefaess', f:'Puls', b:'Die Druckwelle in den Arterien bei jedem Herzschlag. Fühlbar am Handgelenk oder Hals. Ruhe: ca. 70–90 Schläge pro Minute.'},
+  // Blut
+  {id:'c-b1', topic:'blut', f:'Bestandteile des Blutes', b:'Blutplasma ≈ 55 %\nrote Blutzellen ≈ 42 %\nweiße Blutzellen + Blutplättchen ≈ 3 %'},
+  {id:'c-b2', topic:'blut', f:'Rote Blutzellen (Erythrozyten)', b:'Transportieren Sauerstoff mit Hämoglobin. Haben keinen Zellkern, leben ca. 4 Monate, Form: eingedellte Scheibe.'},
+  {id:'c-b3', topic:'blut', f:'Weiße Blutzellen', b:'Die Abwehr („Polizei"): machen Krankheitserreger unschädlich.'},
+  {id:'c-b4', topic:'blut', f:'Blutplättchen', b:'Sorgen für die Blutgerinnung — verschließen Wunden (Schorf).'},
+  {id:'c-b5', topic:'blut', f:'Blutplasma', b:'Der flüssige, gelbliche Teil. Transportiert Nährstoffe (Glukose), CO₂, Wärme, Hormone, Abfallstoffe.'},
+  {id:'c-b6', topic:'blut', f:'Hämoglobin', b:'Roter Blutfarbstoff in den roten Blutzellen. Enthält Eisen und bindet den Sauerstoff.'},
+  {id:'c-b7', topic:'blut', f:'Wie viel Blut hat ein Erwachsener?', b:'Etwa 5–6 Liter.'},
+];
+function cardBox(p, id){ return ((p.cards||{})[id]||{}).box || 0; }
+// Stapel für eine Runde: zuerst nie gesehen/niedrige Box, dann lange nicht gesehen.
+function pickCards(p, n, topic){
+  var pool = NAVI_CARDS.filter(function(c){ return !topic || c.topic===topic; });
+  return pool.map(function(c){ var s=(p.cards||{})[c.id]||{}; return {c:c, k:(s.box||0)*10 + (s.last||0)/1e12 + Math.random()*4}; })
+    .sort(function(a,b){ return a.k-b.k; }).slice(0, n).map(function(x){ return x.c; });
+}
+function recordCard(p, id, known){
+  var cards = Object.assign({}, p.cards);
+  var cur = Object.assign({box:0}, cards[id]);
+  cur.box = known ? Math.min(3, (cur.box||0)+1) : 0;
+  cur.up = cur.box > (cur.max||0);          // neue Höchst-Box → gibt Punkte
+  cur.max = Math.max(cur.max||0, cur.box);
+  cur.last = Date.now(); cur.n = (cur.n||0)+1;
+  cards[id] = cur;
+  return Object.assign({}, p, {cards:cards});
+}
+
 var NAVI_FIGURES = ['atemwege','atmung','gasaustausch','herz','herz_profi','kreislauf'];
 var DRAG_NEEDED = 2;   // erfolgreiche Schiebe-Runden, dann wird getippt
 var TYPE_NEEDED = 2;   // erfolgreiche Tipp-Runden = ⭐ gemeistert
 var UNLOCK_PCT = 75;
 
-function emptyProgress(){ return {v:1, ts:0, fig:{}, st:{}, q:{}, games:{}, test:{unlocked:false, attempts:[]}, bonus:{}}; }
+function emptyProgress(){ return {v:1, ts:0, fig:{}, st:{}, q:{}, games:{}, cards:{}, test:{unlocked:false, attempts:[]}, bonus:{}}; }
 
 function figState(p, id){ return (p.fig && p.fig[id]) || {drag:0, type:0, weak:{}}; }
 function figMode(p, id){ var f=figState(p,id); return f.drag>=DRAG_NEEDED ? 'type' : 'drag'; }
@@ -399,10 +486,13 @@ function naviProgress(p){
     var f = figState(p, id);
     return sum + (Math.min(f.drag,DRAG_NEEDED)/DRAG_NEEDED)*0.4 + (Math.min(f.type,TYPE_NEEDED)/TYPE_NEEDED)*0.6;
   }, 0) / NAVI_FIGURES.length;
-  var know = NAVI_QUESTIONS.reduce(function(sum, q){
+  var qKnow = NAVI_QUESTIONS.reduce(function(sum, q){
     var s = (p.q && p.q[q.id]) || {ok:0};
     return sum + Math.min(s.ok||0, 2)/2;
   }, 0) / NAVI_QUESTIONS.length;
+  // Wissen = Fragen (60 %) + Lernkarten (40 %, Karte ab Box 2 sicher)
+  var cKnow = NAVI_CARDS.reduce(function(sum, c){ return sum + Math.min(cardBox(p, c.id), 2)/2; }, 0) / NAVI_CARDS.length;
+  var know = qKnow*0.6 + cKnow*0.4;
   var pct = Math.round(st*40 + figs*40 + know*20);
   return {pct:pct, story:Math.round(st*100), figures:Math.round(figs*100), knowledge:Math.round(know*100),
           unlocked: !!(p.test && p.test.unlocked) || pct>=UNLOCK_PCT};
@@ -473,4 +563,5 @@ export {
   NAVI_FIGURES, DRAG_NEEDED, TYPE_NEEDED, UNLOCK_PCT,
   emptyProgress, figState, figMode, figMastered, naviProgress, pickQuestions, recordQuestion,
   naviLoad, naviSave, shuffled, questionById,
+  NAVI_CARDS, cardBox, pickCards, recordCard,
 };

@@ -4,6 +4,7 @@
 // Navigation, keine Sprach-Menüs):
 //   📖 Die Reise von Eri   Geschichte in 8 Stationen, Fragen nach jedem Absatz
 //   🖍️ Beschriften-Labor   erst Begriffe schieben, nach 2 Runden selbst tippen
+//   🗂️ Lernkarten          Karteikarten zum Umdrehen, Karteikasten mit 4 Fächern
 //   🧠 Wissens-Check       10 Fragen, schwächste zuerst
 //   🎮 Spiele              Kreislauf-Rennen, Herz ausmalen, Wahr/Falsch-Blitz,
 //                          Fehlerdetektiv, Memory, Atem-Simulator
@@ -16,6 +17,7 @@ import {
   NAVI_MEMORY, NAVI_QUESTIONS, NAVI_RACE, NAVI_STATIONS, NAVI_TABLE, NAVI_TEST_DATE, NAVI_TIPS, NAVI_TOPICS,
   TYPE_NEEDED, UNLOCK_PCT, daysUntilTest, emptyProgress, figMode, figState, naviCheck, naviGrade, naviKeywords,
   naviLoad, naviProgress, naviSave, parseDetective, pickQuestions, questionById, recordQuestion, shuffled,
+  NAVI_CARDS, cardBox, pickCards, recordCard,
 } from '../core/navi.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react.js';
 import { BtnStyle, G100, G200, G400, G500, G600, G700, G900, GR, RE } from '../core/theme.js';
@@ -185,6 +187,7 @@ function NaviHome({ p, go }){
     {[
       {icon:'📖', title:'Die Reise von Eri', sub:'Geschichte · '+stDone+'/'+NAVI_STATIONS.length+' Stationen', bar:prog.story, action:function(){ go('story'); }},
       {icon:'🖍️', title:'Beschriften-Labor', sub:'Herz, Lunge, Kreislauf · '+figStars+'/'+NAVI_FIGURES.length+' ⭐', bar:prog.figures, action:function(){ go('labs'); }},
+      {icon:'🗂️', title:'Lernkarten', sub:'Karte umdrehen · '+NAVI_CARDS.filter(function(c){ return cardBox(p,c.id)>=2; }).length+'/'+NAVI_CARDS.length+' sicher', action:function(){ go('cards'); }},
       {icon:'🧠', title:'Wissens-Check', sub:'10 Fragen — deine schwächsten zuerst', bar:prog.knowledge, action:function(){ go('quiz'); }},
       {icon:'🎮', title:'Spiele', sub:'Kreislauf-Rennen, Herz ausmalen, Memory …', action:function(){ go('games'); }},
       {icon:'💡', title:'Merk-Tricks', sub:'Reime und Eselsbrücken', action:function(){ go('tips'); }},
@@ -454,6 +457,88 @@ function QuizScreen({ p, update, award }){
       if(good){ setOk(ok+1); award(2); }
       setI(i+1);
     }}/>
+  </div>;
+}
+
+// ─── Lernkarten ──────────────────────────────────────────────────────────────
+var BOX_NAMES = ['Neu / Nochmal', 'Fach 1', 'Fach 2 (sicher)', 'Fach 3 (Profi)'];
+var BOX_COLORS = ['#fecaca', '#fde68a', '#bbf7d0', '#86efac'];
+function CardsScreen({ p, update, award }){
+  var [topic, setTopic] = useState(null);
+  var [list, setList] = useState(null);
+  var [i, setI] = useState(0);
+  var [flip, setFlip] = useState(false);
+  var [known, setKnown] = useState(0);
+  var [again, setAgain] = useState([]);
+  function start(t, cards){ setTopic(t); setList(cards || pickCards(p, 12, t)); setI(0); setFlip(false); setKnown(0); setAgain([]); }
+  function boxCount(cards){ var n=[0,0,0,0]; cards.forEach(function(c){ n[cardBox(p,c.id)]++; }); return n; }
+
+  if(!list){
+    var all = boxCount(NAVI_CARDS);
+    return <div>
+      <div style={{fontSize:13, color:G600, marginBottom:10, lineHeight:1.45}}>Lies die Frage, überlege dir die Antwort — dann tippe auf die Karte zum Umdrehen. Sei ehrlich: <b>„Wusste ich“</b> schiebt die Karte ein Fach weiter, <b>„Nochmal“</b> zurück an den Anfang.</div>
+      <div style={card({display:'flex', gap:6, padding:10})}>
+        {all.map(function(n, b){ return <div key={b} style={{flex:1, textAlign:'center', background:BOX_COLORS[b], borderRadius:8, padding:'6px 2px'}}>
+          <div style={{fontWeight:900, fontSize:17, color:G900}}>{n}</div><div style={{fontSize:9.5, color:G700}}>{BOX_NAMES[b]}</div></div>; })}
+      </div>
+      <button onClick={function(){ start(null); }} style={tile({background:CL, border:'2px solid #fda4af'})}><span style={{fontSize:24}}>🎲</span><div><div style={{fontWeight:'bold', fontSize:14}}>Alles gemischt</div><div style={{fontSize:11, color:G500}}>12 Karten, unsichere zuerst</div></div></button>
+      {Object.keys(NAVI_TOPICS).map(function(k){
+        var cs = NAVI_CARDS.filter(function(c){ return c.topic===k; });
+        if(!cs.length) return null;
+        var sure = cs.filter(function(c){ return cardBox(p,c.id)>=2; }).length;
+        return <button key={k} onClick={function(){ start(k); }} style={tile({padding:'10px 14px'})}>
+          <span style={{fontSize:22}}>{NAVI_TOPICS[k].icon}</span>
+          <div style={{flex:1}}><div style={{fontWeight:'bold', fontSize:13}}>{NAVI_TOPICS[k].label}</div><div style={{fontSize:11, color:G500}}>{sure}/{cs.length} sicher</div></div>
+          <span style={{color:G400}}>›</span>
+        </button>;
+      })}
+    </div>;
+  }
+
+  if(i>=list.length){
+    return <div style={card({textAlign:'center'})}>
+      <div style={{fontSize:40}}>{known===list.length?'🏆':known>=list.length*0.6?'👍':'💪'}</div>
+      <div style={{fontWeight:900, fontSize:18, color:C2}}>{known} von {list.length} gewusst</div>
+      {again.length>0&&<div style={{fontSize:12.5, color:G600, margin:'6px 0'}}>{again.length} Karte{again.length>1?'n':''} solltest du gleich nochmal anschauen.</div>}
+      {again.length>0&&<button onClick={function(){ start(topic, shuffled(again)); }} style={BtnStyle(GOLD,'white',{width:'100%', padding:'12px', fontSize:14, margin:'8px 0'})}>🔁 Nur die {again.length} unsicheren nochmal</button>}
+      <button onClick={function(){ start(topic); }} style={BtnStyle(C1,'white',{width:'100%', padding:'12px', fontSize:14, marginBottom:8})}>Neue Karten</button>
+      <button onClick={function(){ setList(null); }} style={BtnStyle(G100,G600,{width:'100%', padding:'10px'})}>Anderes Thema</button>
+    </div>;
+  }
+
+  var c = list[i], box = cardBox(p, c.id);
+  function rate(good){
+    var res = recordCard(p, c.id, good);
+    update(function(pp){ return recordCard(pp, c.id, good); });
+    tallyAnswer(good, false, CREDIT.choice);
+    if(good){ setKnown(known+1); if(res.cards[c.id].up) award(1); }
+    else setAgain(again.concat([c]));
+    setFlip(false); setI(i+1);
+  }
+  return <div>
+    <div style={{display:'flex', justifyContent:'space-between', fontSize:12, color:G500, marginBottom:6}}>
+      <span>Karte {i+1} von {list.length}</span>
+      <span style={{background:BOX_COLORS[box], borderRadius:8, padding:'1px 8px', color:G700}}>{BOX_NAMES[box]}</span>
+    </div>
+    <div onClick={function(){ setFlip(!flip); }} data-card={c.id} style={{perspective:1000, cursor:'pointer', touchAction:'manipulation', marginBottom:12}}>
+      <div style={{position:'relative', minHeight:230, transition:'transform 0.45s', transformStyle:'preserve-3d', transform:flip?'rotateY(180deg)':'none'}}>
+        <div style={card({position:'absolute', inset:0, margin:0, backfaceVisibility:'hidden', WebkitBackfaceVisibility:'hidden', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', textAlign:'center', background:'linear-gradient(135deg,white,'+CL+')', border:'2px solid #fecdd3'})}>
+          <div style={{fontSize:11, color:C1, marginBottom:10}}>{NAVI_TOPICS[c.topic].icon} {NAVI_TOPICS[c.topic].label}</div>
+          <div style={{fontWeight:'bold', fontSize:19, color:C2, lineHeight:1.35}}>{c.f}</div>
+          <div style={{fontSize:11.5, color:G400, marginTop:16}}>👆 Antippen zum Umdrehen</div>
+        </div>
+        <div style={card({position:'absolute', inset:0, margin:0, backfaceVisibility:'hidden', WebkitBackfaceVisibility:'hidden', transform:'rotateY(180deg)', display:'flex', flexDirection:'column', justifyContent:'center', background:'#f0fdf4', border:'2px solid #86efac', overflow:'auto'})}>
+          <div style={{fontSize:11, color:'#166534', marginBottom:6, textAlign:'center'}}>{c.f}</div>
+          <div style={{fontSize:15.5, color:G900, lineHeight:1.5, whiteSpace:'pre-line', textAlign:'center'}}>{c.b}</div>
+        </div>
+      </div>
+    </div>
+    {flip
+      ? <div style={{display:'flex', gap:8}}>
+          <button onClick={function(){ rate(false); }} style={BtnStyle('#fee2e2','#991b1b',{flex:1, padding:'14px', fontSize:15, fontWeight:'bold'})}>🔁 Nochmal</button>
+          <button onClick={function(){ rate(true); }} style={BtnStyle('#16a34a','white',{flex:1, padding:'14px', fontSize:15, fontWeight:'bold'})}>✅ Wusste ich</button>
+        </div>
+      : <button onClick={function(){ setFlip(true); }} style={BtnStyle(C1,'white',{width:'100%', padding:'14px', fontSize:15})}>Umdrehen 🔄</button>}
   </div>;
 }
 
@@ -1082,13 +1167,13 @@ function TestScreen({ p, update, award, go }){
 
 // ─── Rahmen ──────────────────────────────────────────────────────────────────
 var TITLES = {home:'🫀 NAVI', story:'📖 Die Reise von Eri', station:'📖 Die Reise von Eri', labs:'🖍️ Beschriften-Labor', lab:'🖍️ Beschriften-Labor',
-  quiz:'🧠 Wissens-Check', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', test:'🏆 Probe-Klassenarbeit'};
-var BACK = {story:'home', station:'story', labs:'home', lab:'labs', quiz:'home', games:'home', game:'games', tips:'home', test:'home'};
+  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', test:'🏆 Probe-Klassenarbeit'};
+var BACK = {cards:'home', story:'home', station:'story', labs:'home', lab:'labs', quiz:'home', games:'home', game:'games', tips:'home', test:'home'};
 
-function NaviApp({ player, onUpdateScore, onExit }){
+function NaviApp({ player, onUpdateScore, onExit, initialView }){
   var pid = player && player.id;
   var [p, setP] = useState(null);
-  var [view, setView] = useState({v:'home'});
+  var [view, setView] = useState({v: TITLES[initialView] ? initialView : 'home'});
   var [toast, setToast] = useState(null);
   var pRef = useRef(null), saveT = useRef(null), dirty = useRef(false);
 
@@ -1126,6 +1211,7 @@ function NaviApp({ player, onUpdateScore, onExit }){
   else if(view.v==='quiz') body = <QuizScreen p={p} update={update} award={award}/>;
   else if(view.v==='games') body = <GamesMenu p={p} go={go}/>;
   else if(view.v==='game') body = <GameScreen key={view.arg} id={view.arg} p={p} update={update} award={award}/>;
+  else if(view.v==='cards') body = <CardsScreen p={p} update={update} award={award}/>;
   else if(view.v==='tips') body = <TipsScreen/>;
   else if(view.v==='test') body = <TestScreen p={p} update={update} award={award} go={go}/>;
 

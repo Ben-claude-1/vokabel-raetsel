@@ -178,3 +178,32 @@ test('NAVI: freigeschaltete Probe-Klassenarbeit bis zur Note', async ({ page }) 
   await expect(page.locator('text=/^Note [1-6]$/')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('NAVI: Direktlink #lernkarten, Karte umdrehen, Wusste ich / Nochmal', async ({ page }) => {
+  const errors = [];
+  const writes = await blockWrites(page);
+  page.on('pageerror', (e) => errors.push(String(e)));
+  // wie login(), aber mit Direktlink
+  const { EMMA: U } = require('./helpers');
+  await page.goto('/#lernkarten');
+  await page.waitForSelector('input[placeholder="Dein Name"]', { timeout: 25000 });
+  await page.fill('input[placeholder="Dein Name"]', U.name);
+  await page.fill('input[placeholder="Passwort"]', U.password);
+  await page.click('button:has-text("→ Anmelden")');
+  await expect(page.locator('text=🗂️ Lernkarten').first()).toBeVisible({ timeout: 15000 });
+  await page.locator('button:has-text("Blutkreislauf")').click();
+  for (let k = 0; k < 8; k++) {
+    await expect(page.locator('text=Karte ' + (k + 1) + ' von 8')).toBeVisible();
+    await page.locator('[data-card]').click();
+    await page.locator(k % 3 === 0 ? 'button:has-text("🔁 Nochmal")' : 'button:has-text("✅ Wusste ich")').click();
+  }
+  await expect(page.locator('text=5 von 8 gewusst')).toBeVisible();
+  await page.locator('button:has-text("Nur die 3 unsicheren nochmal")').click();
+  await expect(page.locator('text=Karte 1 von 3')).toBeVisible();
+  await page.waitForTimeout(1800);
+  expect(writes.some((w) => w.includes('/settings'))).toBe(true);
+  // zurück zur NAVI-Startseite: Lernkarten-Kachel zeigt den Stand
+  await page.locator('button:has-text("←")').click();
+  await expect(page.locator('text=/\\d+\\/\\d+ sicher/').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});

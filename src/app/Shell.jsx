@@ -87,7 +87,9 @@ function ScopeSwitcher({ scopes, scope, onChange, compact }) {
 
 function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers, allCategories, setAllCategories, onLogout, onRefresh, tailInfo, onSwitch }) {
   var isAdmin = !!(player && player.is_admin);
-  var [screen, setScreen] = useState(isAdmin ? 'admin' : 'home');
+  // Direktlinks …/#navi (Fach NAVI) und …/#lernkarten (NAVI-Lernkarten) öffnen nach der Anmeldung gleich dort.
+  var naviHash = location.hash==='#navi' || location.hash==='#lernkarten';
+  var [screen, setScreen] = useState(function(){ return !isAdmin && naviHash && naviAllowed(player) ? 'navi' : (isAdmin ? 'admin' : 'home'); });
   var [screenData, setScreenData] = useState(null);
   var [lsRun, setLsRun] = useState(null);
   var [lsStreak, setLsStreak] = useState(null);
@@ -359,7 +361,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
   // NAVI ist ein eigenes Fach mit eigenem Kopf und eigener Navigation.
   if(screen==='navi'){
     return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
-      <NaviApp player={player} onUpdateScore={handleUpdateScore} onExit={function(){ go('home'); }}/>
+      <NaviApp player={player} onUpdateScore={handleUpdateScore} initialView={location.hash==='#lernkarten' ? 'cards' : 'home'} onExit={function(){ if(location.hash==='#navi'||location.hash==='#lernkarten') history.replaceState(null,'',location.pathname+location.search); go('home'); }}/>
     </React.Suspense>;
   }
 
