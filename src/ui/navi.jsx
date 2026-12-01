@@ -16,7 +16,7 @@ import {
   DRAG_NEEDED, NAVI_BLOOD, NAVI_BREATH_SORT, NAVI_CLOZE, NAVI_DETECTIVE, NAVI_EXPLAIN, NAVI_FIGURES, NAVI_MATCH,
   NAVI_MEMORY, NAVI_QUESTIONS, NAVI_RACE, NAVI_STATIONS, NAVI_TABLE, NAVI_TEST_DATE, NAVI_TIPS, NAVI_TOPICS,
   TYPE_NEEDED, UNLOCK_PCT, daysUntilTest, emptyProgress, figMode, figState, naviCheck, naviGrade, naviKeywords,
-  naviLoad, naviProgress, naviSave, parseDetective, pickQuestions, questionById, recordQuestion, shuffled,
+  naviLoad, naviProgress, naviSave, parseDetective, pickQuestions, questionById, recordQuestion, shuffled, typedVariant, checkTyped,
   NAVI_CARDS, cardBox, pickCards, recordCard, NAVI_BREATH_TABLE,
 } from '../core/navi.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react.js';
@@ -79,6 +79,13 @@ function questionSpeech(q, order){
   return t;
 }
 
+// Entscheidet beim Öffnen, ob die Frage als Auswahl oder zum Eintippen kommt —
+// einmal pro Frage, damit sie sich nicht mitten in der Antwort umschaltet.
+function SmartQuestion({ p, q, onDone }){
+  var [qq] = useState(function(){ return typedVariant(p, q); });
+  return <QuestionCard q={qq} onDone={onDone}/>;
+}
+
 function QuestionCard({ q, onDone }){
   var [ans, setAns] = useState(null);       // {ok, typo, given}
   var [input, setInput] = useState('');
@@ -105,11 +112,11 @@ function QuestionCard({ q, onDone }){
     <div style={{fontWeight:'bold', fontSize:14, color:ans.ok?'#166534':'#991b1b', marginBottom:4}}>
       {ans.ok ? (ans.typo ? '✅ Richtig! (Achte auf die Schreibweise)' : ['✅ Super!','✅ Richtig!','✅ Genau!','✅ Stark!'][Math.floor(Math.random()*4)]) : '❌ Nicht ganz.'}
     </div>
-    {q.t==='type'&&(!ans.ok||ans.typo)&&<div style={{fontSize:13, marginBottom:4}}>Richtig: <b>{q.a[0]}</b></div>}
+    {q.t==='type'&&(!ans.ok||ans.typo)&&<div style={{fontSize:13, marginBottom:4}}>Richtig: <b>{q.show||q.a[0]}</b></div>}
     {q.t==='order'&&!ans.ok&&<div style={{fontSize:12, marginBottom:4}}>Richtig: <b>{q.a.join(' → ')}</b></div>}
     <div style={{display:'flex', gap:8, alignItems:'flex-start'}}>
       <div style={{flex:1, fontSize:12.5, color:G600, lineHeight:1.45}}>{q.x}</div>
-      <ReadButton text={(q.t==='type'&&(!ans.ok||ans.typo) ? 'Richtig ist: '+q.a[0]+'. ' : '')+q.x}/>
+      <ReadButton text={(q.t==='type'&&(!ans.ok||ans.typo) ? 'Richtig ist: '+(q.show||q.a[0])+'. ' : '')+q.x}/>
     </div>
     <button onClick={function(){ onDone(ans.ok); }} style={BtnStyle(C1,'white',{width:'100%', padding:'11px', fontSize:15, marginTop:10})}>Weiter ▶</button>
   </div>;
@@ -120,6 +127,7 @@ function QuestionCard({ q, onDone }){
       <div style={{flex:1, fontSize:15.5, fontWeight:'bold', color:G900, lineHeight:1.4}}>{q.q}</div>
       <ReadButton text={questionSpeech(q, order)}/>
     </div>
+    {q.fromMc&&<div style={{fontSize:12, color:'#0e7490', background:'#ecfeff', border:'1px solid #a5f3fc', borderRadius:8, padding:'5px 9px', marginBottom:10}}>✍️ Das kannst du schon! Schreib die Antwort jetzt selbst auf.</div>}
 
     {q.t==='mc'&&order.map(function(i){
       var isA = i===q.a, chosen = ans && ans.given===i;
@@ -141,12 +149,12 @@ function QuestionCard({ q, onDone }){
 
     {q.t==='type'&&<div>
       <input ref={inputRef} value={input} disabled={!!ans} onChange={function(e){ setInput(e.target.value); }}
-        onKeyDown={function(e){ if(e.key==='Enter' && input.trim() && !ans){ var r=naviCheck(input,q.a); finish(!!r,{typo:r==='typo'}); } }}
+        onKeyDown={function(e){ if(e.key==='Enter' && input.trim() && !ans){ var r=checkTyped(q,input); finish(!!r,{typo:r==='typo'}); } }}
         autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Antwort eintippen"
         style={{width:'100%', boxSizing:'border-box', padding:'11px 12px', borderRadius:10, border:'2px solid '+G200, fontSize:16}}/>
       {!ans&&<div style={{display:'flex', gap:8, marginTop:8}}>
         <button onClick={function(){ finish(false,{skip:true}); }} style={BtnStyle(G100,G600,{flex:1, padding:'10px'})}>🤷 Weiß nicht</button>
-        <button disabled={!input.trim()} onClick={function(){ var r=naviCheck(input,q.a); finish(!!r,{typo:r==='typo'}); }} style={BtnStyle(C1,'white',{flex:2, padding:'10px', fontSize:14, opacity:input.trim()?1:0.5})}>Prüfen ✔</button>
+        <button disabled={!input.trim()} onClick={function(){ var r=checkTyped(q,input); finish(!!r,{typo:r==='typo'}); }} style={BtnStyle(C1,'white',{flex:2, padding:'10px', fontSize:14, opacity:input.trim()?1:0.5})}>Prüfen ✔</button>
       </div>}
     </div>}
 
@@ -382,7 +390,7 @@ function StationPlayer({ station, p, update, award, go }){
 
     {(phase==='ask'||phase==='retry')&&queue.length>0&&<div>
       <div style={{fontSize:12, color:C1, fontWeight:'bold', marginBottom:6}}>{phase==='retry' ? '🔁 Eri fragt nochmal nach — die waren knifflig:' : '🔴 Eri fragt:'}</div>
-      <QuestionCard key={qKey+'-'+queue[0]} q={questionById(queue[0])} onDone={answered}/>
+      <SmartQuestion key={qKey+'-'+queue[0]} p={p} q={questionById(queue[0])} onDone={answered}/>
     </div>}
 
     {phase==='done'&&<div style={card({textAlign:'center'})}>
@@ -524,7 +532,7 @@ function QuizScreen({ p, update, award }){
   }
   return <div>
     <div style={{display:'flex', justifyContent:'space-between', fontSize:12, color:G500, marginBottom:6}}><span>Frage {i+1} von {list.length}</span><span>✅ {ok}</span></div>
-    <QuestionCard key={i+'-'+list[i].id} q={list[i]} onDone={function(good){
+    <SmartQuestion key={i+'-'+list[i].id} p={p} q={list[i]} onDone={function(good){
       var id = list[i].id;
       update(function(pp){ return recordQuestion(pp, id, good); });
       if(good){ setOk(ok+1); award(2); }

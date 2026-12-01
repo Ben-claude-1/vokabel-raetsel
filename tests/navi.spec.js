@@ -329,3 +329,59 @@ test('NaWi: Vorlesen spielt die vorab erzeugten MP3s ab', async ({ page }) => {
   expect(await page.evaluate(() => window.__spoken)).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('NaWi: Auswahlfrage wird nach 2× richtig zur Schreib-Frage', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  // l1 und l2 schon zweimal richtig, l5 (Stimmt/Stimmt nicht) und andere nicht
+  await withProgress(page, progress({ q: { l1: { ok: 2, bad: 0, last: 1 }, l2: { ok: 1, bad: 0, last: 1 } } }));
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Die Reise von Eri")').click();
+  await page.locator('button:has-text("Station 1")').click();
+  await page.locator('button:has-text("Weiter ▶")').click();
+  await page.locator('button:has-text("Weiter — Eri hat eine Frage")').click();
+
+  // l1: Stickstoff → jetzt zum Eintippen, keine Antwort-Buttons
+  await expect(page.locator('text=Welches Gas macht den größten Teil der Luft aus?')).toBeVisible();
+  await expect(page.locator('text=Das kannst du schon! Schreib die Antwort')).toBeVisible();
+  await expect(page.locator('button:has-text("Kohlenstoffdioxid")')).toHaveCount(0);
+  const input = page.locator('input[placeholder="Antwort eintippen"]');
+  await input.fill('Stikstoff'); // Tippfehler wird toleriert
+  await page.locator('button:has-text("Prüfen ✔")').click();
+  await expect(page.locator('text=Richtig! (Achte auf die Schreibweise)')).toBeVisible();
+  await expect(page.locator('b:has-text("Stickstoff")')).toBeVisible();
+  await page.locator('button:has-text("Weiter ▶")').last().click();
+
+  // l5 ist tf → unverändert
+  await expect(page.locator('button:has-text("👍 Stimmt")')).toBeVisible();
+  await page.locator('button:has-text("👎 Stimmt nicht")').click();
+  await page.locator('button:has-text("Weiter ▶")').last().click();
+
+  // l2 war erst 1× richtig → noch Auswahl
+  await expect(page.locator('text=Wie viel Sauerstoff steckt in der eingeatmeten Luft?')).toBeVisible();
+  await expect(page.locator('button:has-text("rund 21 %")')).toBeVisible();
+  await expect(input).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('NaWi: Schreib-Frage mit falscher Antwort zeigt die richtige', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await withProgress(page, progress({ q: { l2: { ok: 3, bad: 0, last: 1 } } }));
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Die Reise von Eri")').click();
+  await page.locator('button:has-text("Station 1")').click();
+  await page.locator('button:has-text("Weiter ▶")').click();
+  await page.locator('button:has-text("Weiter — Eri hat eine Frage")').click();
+  // erste Frage (l1) noch Auswahl, dann tf, dann l2 als Schreib-Frage
+  await page.locator('button[style*="text-align: left"][style*="border-radius: 10px"]').first().click();
+  await page.locator('button:has-text("Weiter ▶")').last().click();
+  await page.locator('button:has-text("👍 Stimmt")').click();
+  await page.locator('button:has-text("Weiter ▶")').last().click();
+  const input = page.locator('input[placeholder="Antwort eintippen"]');
+  await input.fill('rund 4 %'); // Zahl ist falsch, auch wenn es „fast“ passt
+  await page.locator('button:has-text("Prüfen ✔")').click();
+  await expect(page.locator('text=Nicht ganz.')).toBeVisible();
+  await expect(page.locator('b:has-text("21 %")')).toBeVisible();
+  expect(errors).toEqual([]);
+});

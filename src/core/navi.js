@@ -589,6 +589,84 @@ function shuffled(a){
   for(var i=x.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=x[i]; x[i]=x[j]; x[j]=t; }
   return x;
 }
+// ─── Schriftliche Abfrage statt Auswahl ──────────────────────────────────────
+// Hat Emma eine Multiple-Choice-Frage TYPED_AFTER-mal richtig beantwortet,
+// kommt sie danach zum Eintippen (ohne die Antworten zu sehen). Pro Frage:
+//   a    = erlaubte Antworten (wie bei 'type', Tippfehler werden toleriert)
+//   kw   = Stichwortgruppen für Antworten in ganzen Sätzen: aus JEDER Gruppe
+//          muss ein Wortstamm vorkommen (naviKeywords)
+//   exact = keine Tippfehler-Toleranz (Zahlen, Gegensatzpaare wie Über-/Unterdruck)
+//   show = Musterantwort, die bei einem Fehler angezeigt wird
+var TYPED_AFTER = 2;
+var NAVI_TYPED = {
+  l1:{a:['Stickstoff']},
+  l2:{a:['21 %','rund 21 %','21','21 Prozent','20,95 %'], exact:true},
+  l3:{a:['4 %','rund 4 %','4','4 Prozent'], exact:true},
+  w2:{kw:[['feucht'],['waerm'],['reinig']], show:'Sie wird angefeuchtet, erwärmt und gereinigt'},
+  w4:{a:['100 m²','100 m2','100 Quadratmeter','100','etwa 100 m²','ein halber Tennisplatz','halber Tennisplatz','etwa 100 m² (ein halber Tennisplatz)'], show:'etwa 100 m² (ein halber Tennisplatz)', exact:true},
+  w5:{a:['2','zwei','2 Bronchien','zwei Bronchien','in 2 Bronchien'], exact:true},
+  a1:{a:['Zwischenrippenmuskeln','die Zwischenrippenmuskeln','Zwischenrippenmuskulatur']},
+  a2:{a:['Zwerchfell','das Zwerchfell']},
+  a4:{kw:[['zusammen','anspann','kontrahier'],['senk','flach']], show:'Es zieht sich zusammen und wird flacher (senkt sich)'},
+  a5:{kw:[['heb','hoben','hoch','oben'],['weit','gross','groess']], show:'Sie werden angehoben, der Brustkorb wird weiter'},
+  a6:{a:['Überdruck','Uberdruck'], exact:true},  // exact: „Unterdruck“ ist nur 2 Buchstaben entfernt
+  a7:{kw:[['sport','anstreng','belast','bewegung']], show:'beim Sport / bei Anstrengung'},
+  g1:{kw:[['lungenblaeschen','alveol'],['kapillar']], show:'zwischen Lungenbläschen und Kapillaren'},
+  g2:{a:['Sauerstoff','O2']},
+  g3:{a:['Kohlenstoffdioxid','Kohlendioxid','CO2']},
+  g4:{a:['die roten Blutzellen','rote Blutzellen','Erythrozyten','Erythrozyt']},
+  z2:{kw:[['kohlenstoffdioxid','kohlendioxid','co2'],['wasser','h2o'],['energie','atp']], show:'Kohlenstoffdioxid + Wasser + Energie'},
+  z4:{a:['ATP']},
+  z6:{kw:[['nahrung','essen']], show:'aus der Nahrung (im Magen-Darm zerlegt)'},
+  z8:{a:['675','675-mal','675 mal','675 Atemzüge'], exact:true},
+  h1:{a:['wie eine Faust','Faust','faustgroß']},
+  h2:{a:['die rechte','rechte','rechts','rechte Herzhälfte','die rechte Herzhälfte']},
+  h4:{a:['Segelklappen','Segelklappe']},
+  h5:{kw:[['ventil','richtung','rueckfluss']], show:'Sie wirken wie Ventile: Blut fließt nur in eine Richtung'},
+  h7:{kw:[['vorhof'],['kammer']], show:'einem Vorhof und einer Kammer'},
+  h8:{a:['rechter Vorhof','der rechte Vorhof','rechten Vorhof','in den rechten Vorhof']},
+  h9:{kw:[['kammer'],['arteri','aorta']], show:'zwischen den Kammern und den Arterien (Lungenarterie/Aorta)'},
+  k2:{kw:[['recht'],['lunge'],['link']], show:'der rechten Herzhälfte durch die Lunge zur linken'},
+  k3:{a:['linken Kammer','linke Kammer','der linken Kammer','in der linken Kammer']},
+  k4:{kw:[['link']], show:'in die linke Herzhälfte (linker Vorhof)'},
+  v1:{kw:[['weg','vom herzen']], show:'vom Herzen weg'},
+  v2:{a:['Venen','Vene','die Venen']},
+  v3:{a:['Arterien','Arterie','die Arterien']},
+  v4:{a:['in den Kapillaren','Kapillaren','Kapillare','die Kapillaren']},
+  v6:{kw:[['weg']], show:'Weil sie das Blut vom Herzen WEG führt'},
+  v7:{a:['Kapillaren','Kapillare']},
+  b1:{a:['Blutplasma','Plasma']},
+  b4:{a:['Eisen']},
+  b5:{kw:[['kern'],['scheib','delle','gedellt','donut']], show:'Sie haben keinen Zellkern und sind eingedellte Scheiben'},
+  b6:{kw:[['krankheit','erreger','abwehr','bakteri','viren','schadstoff','unschaedlich']], show:'Krankheitserreger und Schadstoffe unschädlich machen'},
+  b7:{kw:[['gerinn','verschliess','wunde','schorf']], show:'Blutgerinnung — Wunden verschließen'},
+  b8:{kw:[['4 monat','vier monat','4monat']], show:'etwa 4 Monate'},
+  b9:{kw:[['naehrstoff','co2','kohlen','waerme','hormon','salze','eiweiss','abfall','fluessig']], show:'Nährstoffe, CO₂, Wärme, Hormone — es ist der flüssige Teil'},
+  b10:{kw:[['zentri']], show:'mit einer Zentrifuge'},
+  b12:{kw:[['milliarde']], show:'4–5 Milliarden'},
+  b13:{kw:[['laenger','staerker','blaue flecken','gerinn','bluten','blutet']], show:'Wunden bluten länger, schnell blaue Flecken'},
+  b14:{kw:[['haemoglobin'],['sauerstoff']], show:'Weniger Hämoglobin → weniger Sauerstoff in den Zellen → weniger Energie'},
+  b15:{kw:[['plaettchen','fibrin','pfropf','netz']], show:'Blutplättchen verkleben, Fibrinfäden bilden ein Netz → Pfropf → Schorf'},
+};
+// Liefert die Frage so, wie sie JETZT gestellt wird: bei Auswahlfragen, die
+// schon oft genug richtig waren, als Tipp-Frage.
+function typedVariant(p, q){
+  if(!q || q.t!=='mc') return q;
+  var t = NAVI_TYPED[q.id], s = p && p.q && p.q[q.id];
+  if(!t || !s || (s.ok||0) < TYPED_AFTER) return q;
+  var show = t.show || q.o[q.a];
+  return Object.assign({}, q, {t:'type', a: t.a || [show], kw: t.kw || null, exact: !!t.exact, show: show, fromMc: true});
+}
+// Prüft eine getippte Antwort: 'ok' | 'typo' | false.
+function checkTyped(q, input){
+  if(q.kw) return naviKeywords(input, q.kw).count === q.kw.length ? 'ok' : false;
+  if(q.exact){
+    var x = naviNorm(input).replace(/ /g,'');
+    return x && q.a.some(function(a){ return naviNorm(a).replace(/ /g,'')===x; }) ? 'ok' : false;
+  }
+  return naviCheck(input, q.a);
+}
+
 function questionById(id){ for(var i=0;i<NAVI_QUESTIONS.length;i++) if(NAVI_QUESTIONS[i].id===id) return NAVI_QUESTIONS[i]; return null; }
 
 export {
@@ -597,7 +675,7 @@ export {
   NAVI_TOPICS, NAVI_QUESTIONS, NAVI_STATIONS, NAVI_TIPS,
   NAVI_RACE, NAVI_RACE_SHORT, NAVI_MEMORY, NAVI_DETECTIVE, parseDetective,
   NAVI_EXPLAIN, NAVI_MATCH, NAVI_TABLE, NAVI_CLOZE, NAVI_BREATH_SORT, NAVI_BLOOD, naviGrade,
-  NAVI_FIGURES, DRAG_NEEDED, TYPE_NEEDED, UNLOCK_PCT,
+  NAVI_FIGURES, DRAG_NEEDED, TYPE_NEEDED, UNLOCK_PCT, NAVI_TYPED, TYPED_AFTER, typedVariant, checkTyped,
   emptyProgress, figState, figMode, figMastered, naviProgress, pickQuestions, recordQuestion,
   naviLoad, naviSave, shuffled, questionById,
   NAVI_CARDS, cardBox, pickCards, recordCard, NAVI_BREATH_TABLE,
