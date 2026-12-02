@@ -6,7 +6,9 @@ import { defaultScope, inScope, langFlag, langLabel, listScopes, loadScope, play
 import { BUILTIN } from '../core/store.js';
 import { areasFor, dayGoalHint, dayGoalState } from '../core/goal.js';
 import { BtnStyle, G100, G200, G400, G600, G900, T, TD, screenGame } from '../core/theme.js';
-import { daysUntilTest, naviAllowed } from '../core/navi-meta.js';
+import { naviAllowed } from '../core/navi-meta.js';
+import { kaAllowed, kaDateText, kaDaysUntil, kaNext } from '../core/ka-meta.js';
+import { KaHub } from '../ui/ka-hub.jsx';
 import { collectVerbs } from '../core/verbsort.js';
 import { normWordKey, parseData } from '../core/words.js';
 import { GoalTracker, LoginScreen, RegisterScreen } from '../ui/auth.jsx';
@@ -32,6 +34,7 @@ const VerbSortGame = React.lazy(function(){ return import('../ui/verbsort.jsx').
 const WortkreisReview = React.lazy(function(){ return import('../ui/swipegames.jsx').then(function(m){ return {default:m.WortkreisReview}; }); });
 const BuchstabierenReview = React.lazy(function(){ return import('../ui/buchstabieren.jsx').then(function(m){ return {default:m.BuchstabierenReview}; }); });
 const NaviApp = React.lazy(function(){ return import('../ui/navi.jsx').then(function(m){ return {default:m.NaviApp}; }); });
+const MusikApp = React.lazy(function(){ return import('../ui/musik.jsx').then(function(m){ return {default:m.MusikApp}; }); });
 const VokabelpaareReview = React.lazy(function(){ return import('../ui/swipegames.jsx').then(function(m){ return {default:m.VokabelpaareReview}; }); });
 
 function ScopeSwitcher({ scopes, scope, onChange, compact }) {
@@ -87,9 +90,16 @@ function ScopeSwitcher({ scopes, scope, onChange, compact }) {
 
 function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers, allCategories, setAllCategories, onLogout, onRefresh, tailInfo, onSwitch }) {
   var isAdmin = !!(player && player.is_admin);
-  // Direktlinks …/#nawi bzw. #navi (Fach NaWi) und …/#lernkarten (NaWi-Lernkarten) öffnen nach der Anmeldung gleich dort.
+  // Direktlinks …/#nawi bzw. #navi (Fach NaWi), …/#lernkarten (NaWi-Lernkarten),
+  // …/#musik und …/#klassenarbeiten öffnen nach der Anmeldung gleich dort.
   var naviHash = location.hash==='#navi' || location.hash==='#nawi' || location.hash==='#lernkarten';
-  var [screen, setScreen] = useState(function(){ return !isAdmin && naviHash && naviAllowed(player) ? 'navi' : (isAdmin ? 'admin' : 'home'); });
+  var [screen, setScreen] = useState(function(){
+    if(isAdmin) return 'admin';
+    if(naviHash && naviAllowed(player)) return 'navi';
+    if(location.hash==='#musik' && kaAllowed(player)) return 'musik';
+    if(location.hash==='#klassenarbeiten' && kaAllowed(player)) return 'ka_hub';
+    return 'home';
+  });
   var [screenData, setScreenData] = useState(null);
   var [lsRun, setLsRun] = useState(null);
   var [lsStreak, setLsStreak] = useState(null);
@@ -266,6 +276,13 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
     setScreen(s); setScreenData(data||null);
     if(s==='home') setHomeVisits(function(n){ return n+1; });
   }
+  // Klassenarbeiten: Ein Fach führt zurück zur Fächer-Auswahl. Direktlinks
+  // (#nawi, #musik, …) werden dabei aus der Adresse genommen, damit ein
+  // Neuladen nicht wieder im Fach landet.
+  function clearKaHash(){
+    if(/^#(navi|nawi|lernkarten|musik|klassenarbeiten)$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+  }
+  function exitKa(){ clearKaHash(); go('ka_hub'); }
 
   // Einzige Stelle, die Punkte gutschreibt — die Spiele rufen nur noch hier an.
   // Der Zwischenstand liegt in scoreRef, weil `player` bei zwei Antworten kurz
@@ -361,8 +378,16 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
   // NaWi ist ein eigenes Fach mit eigenem Kopf und eigener Navigation.
   if(screen==='navi'){
     return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
-      <NaviApp player={player} onUpdateScore={handleUpdateScore} initialView={location.hash==='#lernkarten' ? 'cards' : 'home'} onExit={function(){ if(location.hash==='#navi'||location.hash==='#nawi'||location.hash==='#lernkarten') history.replaceState(null,'',location.pathname+location.search); go('home'); }}/>
+      <NaviApp player={player} onUpdateScore={handleUpdateScore} initialView={location.hash==='#lernkarten' ? 'cards' : 'home'} onExit={exitKa}/>
     </React.Suspense>;
+  }
+  if(screen==='musik'){
+    return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
+      <MusikApp player={player} onUpdateScore={handleUpdateScore} onExit={exitKa}/>
+    </React.Suspense>;
+  }
+  if(screen==='ka_hub'){
+    return <KaHub player={player} onOpen={function(s){ go(s.screen); }} onExit={function(){ clearKaHash(); go('home'); }}/>;
   }
 
   // Nachgeladene Bereiche brauchen einen Platzhalter, solange ihr Paket lädt.
@@ -377,7 +402,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
     grammar:'✏️ Grammar Trainer',stats:'📊 Mein Fortschritt',leaderboard:'🏆 Gesamtrangliste',word_select_trainer:'📝 Trainer',
     scoreboard:'🏆 Meine Sticker',klassenarbeit_player:'📋 Klassenarbeit',klassenarbeit_play:'📋 Klassenarbeit',
     wiederholung:'🔁 Wiederholung',satzvokabel:'🇩🇪 Satzvokabel',
-    wortkreis:'🔤 Wortkreis',vokabelpaare:'🔗 Vokabelpaare',buchstabieren:'✍️ Buchstabieren',navi:'🫀 NaWi'
+    wortkreis:'🔤 Wortkreis',vokabelpaare:'🔗 Vokabelpaare',buchstabieren:'✍️ Buchstabieren',navi:'🫀 NaWi',musik:'🎵 Musik',ka_hub:'📝 Klassenarbeiten'
   };
 
   var mainScreens = isAdmin
@@ -415,14 +440,17 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
               }
               {goalInfo.current>0&&<div style={{fontSize:10,color:G400,marginTop:4}}>Streak: {goalInfo.current} Tag{goalInfo.current!==1?'e':''} · Bestwert: {goalInfo.best} Tag{goalInfo.best!==1?'e':''}</div>}
             </div>
-            {naviAllowed(player)&&<button onClick={function(){go('navi');}} style={{width:'100%',display:'flex',alignItems:'center',gap:12,padding:'14px',marginBottom:14,borderRadius:16,border:'none',cursor:'pointer',textAlign:'left',touchAction:'manipulation',background:'linear-gradient(135deg,#be123c,#7f1d1d)',boxShadow:'0 4px 14px rgba(190,18,60,0.35)'}}>
-              <span style={{fontSize:34}}>🫀</span>
-              <div style={{flex:1}}>
-                <div style={{fontWeight:'bold',fontSize:15,color:'white'}}>NaWi – Atmung, Blut & Kreislauf</div>
-                <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>{daysUntilTest()>0?'Klassenarbeit in '+daysUntilTest()+' Tag'+(daysUntilTest()!==1?'en':'')+' · Schatzkiste freischalten! 🎁':'Geschichte, Bilder beschriften, Spiele'}</div>
-              </div>
-              <span style={{color:'white',fontSize:20}}>›</span>
-            </button>}
+            {kaAllowed(player)&&(function(){
+              var nx = kaNext(), d = nx ? kaDaysUntil(nx.date) : -1;
+              return <button data-ka-tile="1" onClick={function(){go('ka_hub');}} style={{width:'100%',display:'flex',alignItems:'center',gap:12,padding:'14px',marginBottom:14,borderRadius:16,border:'none',cursor:'pointer',textAlign:'left',touchAction:'manipulation',background:'linear-gradient(135deg,#0f766e,#134e4a)',boxShadow:'0 4px 14px rgba(15,118,110,0.35)'}}>
+                <span style={{fontSize:34}}>📝</span>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:'bold',fontSize:15,color:'white'}}>Klassenarbeiten</div>
+                  <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>{nx ? 'Als Nächstes: '+nx.icon+' '+nx.subject+(nx.tentative?' (Termin folgt)':' am '+kaDateText(nx.date)+(d===0?' – heute!':d===1?' – morgen!':' – noch '+d+' Tage')) : 'NaWi, Musik … üben mit Spielen und Geschichten'}</div>
+                </div>
+                <span style={{color:'white',fontSize:20}}>›</span>
+              </button>;
+            })()}
             <Tagesaufgaben player={player}
               reviewDue={reviewInfo.locked} refreshKey={homeVisits}
               onGo={function(s, lang){ if(lang) switchLang(lang); go(s); }} onReward={handleUpdateScore}/>

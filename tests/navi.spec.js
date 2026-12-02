@@ -33,7 +33,8 @@ async function openNavi(page, errors) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|presence/.test(m.text())) errors.push(m.text()); });
   await login(page, EMMA);
-  await page.locator('button:has-text("NaWi – Atmung, Blut")').click();
+  await page.locator('[data-ka-tile]').click();
+  await page.locator('[data-ka="navi"]').click();
   await expect(page.locator('text=Klassenarbeit am 08.12.')).toBeVisible({ timeout: 10000 });
 }
 

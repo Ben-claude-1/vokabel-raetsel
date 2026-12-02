@@ -1324,6 +1324,9 @@ var TITLES = {home:'🫀 NaWi', story:'📖 Die Reise von Eri', station:'📖 Di
   quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', test:'🏆 Probe-Klassenarbeit'};
 var BACK = {cards:'home', story:'home', station:'story', labs:'home', lab:'labs', quiz:'home', games:'home', game:'games', tips:'home', test:'home'};
 
+// Lernstand in Prozent für die Fächer-Auswahl unter „Klassenarbeiten“.
+function notePct(pid, p){ try{ localStorage.setItem('ka_pct_navi_'+pid, String(naviProgress(p).pct)); }catch(e){} }
+
 function NaviApp({ player, onUpdateScore, onExit, initialView }){
   var pid = player && player.id;
   var [p, setP] = useState(null);
@@ -1333,7 +1336,7 @@ function NaviApp({ player, onUpdateScore, onExit, initialView }){
 
   useEffect(function(){
     var alive = true;
-    naviLoad(pid).then(function(d){ if(alive){ pRef.current = d; setP(d); } });
+    naviLoad(pid).then(function(d){ if(alive){ pRef.current = d; setP(d); notePct(pid, d); } });
     function flush(){ if(dirty.current && pRef.current){ dirty.current=false; naviSave(pid, pRef.current, true); } }
     function onVis(){ if(document.visibilityState==='hidden') flush(); }
     document.addEventListener('visibilitychange', onVis);
@@ -1344,6 +1347,7 @@ function NaviApp({ player, onUpdateScore, onExit, initialView }){
   function update(fn){
     var next = fn(pRef.current || emptyProgress());
     pRef.current = next; setP(next); dirty.current = true;
+    notePct(pid, next);
     clearTimeout(saveT.current);
     saveT.current = setTimeout(function(){ if(dirty.current){ dirty.current=false; naviSave(pid, pRef.current, false); } }, 1500);
   }
