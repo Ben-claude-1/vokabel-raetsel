@@ -9,6 +9,7 @@ import { BtnStyle, G100, G200, G400, G600, G900, T, TD, screenGame } from '../co
 import { naviAllowed } from '../core/navi-meta.js';
 import { kaAllowed, kaDateText, kaDaysUntil, kaNext } from '../core/ka-meta.js';
 import { KaHub } from '../ui/ka-hub.jsx';
+import { ADVENT_DAYS, adventActive, adventLocal, adventToday } from '../core/advent.js';
 import { collectVerbs } from '../core/verbsort.js';
 import { normWordKey, parseData } from '../core/words.js';
 import { GoalTracker, LoginScreen, RegisterScreen } from '../ui/auth.jsx';
@@ -36,6 +37,7 @@ const BuchstabierenReview = React.lazy(function(){ return import('../ui/buchstab
 const NaviApp = React.lazy(function(){ return import('../ui/navi.jsx').then(function(m){ return {default:m.NaviApp}; }); });
 const MusikApp = React.lazy(function(){ return import('../ui/musik.jsx').then(function(m){ return {default:m.MusikApp}; }); });
 const GeschichteApp = React.lazy(function(){ return import('../ui/geschichte.jsx').then(function(m){ return {default:m.GeschichteApp}; }); });
+const AdventApp = React.lazy(function(){ return import('../ui/advent.jsx').then(function(m){ return {default:m.AdventApp}; }); });
 const VokabelpaareReview = React.lazy(function(){ return import('../ui/swipegames.jsx').then(function(m){ return {default:m.VokabelpaareReview}; }); });
 
 function ScopeSwitcher({ scopes, scope, onChange, compact }) {
@@ -100,6 +102,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
     if(location.hash==='#musik' && kaAllowed(player)) return 'musik';
     if(location.hash==='#geschichte' && kaAllowed(player)) return 'geschichte';
     if(location.hash==='#klassenarbeiten' && kaAllowed(player)) return 'ka_hub';
+    if(location.hash==='#advent' && adventActive(player)) return 'advent';
     return 'home';
   });
   var [screenData, setScreenData] = useState(null);
@@ -282,7 +285,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
   // (#nawi, #musik, …) werden dabei aus der Adresse genommen, damit ein
   // Neuladen nicht wieder im Fach landet.
   function clearKaHash(){
-    if(/^#(navi|nawi|lernkarten|musik|geschichte|klassenarbeiten)$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+    if(/^#(navi|nawi|lernkarten|musik|geschichte|klassenarbeiten|advent)$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
   }
   function exitKa(){ clearKaHash(); go('ka_hub'); }
 
@@ -393,6 +396,11 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
       <GeschichteApp player={player} onUpdateScore={handleUpdateScore} onExit={exitKa}/>
     </React.Suspense>;
   }
+  if(screen==='advent'){
+    return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
+      <AdventApp player={player} onUpdateScore={handleUpdateScore} onExit={function(){ clearKaHash(); go('home'); }}/>
+    </React.Suspense>;
+  }
   if(screen==='ka_hub'){
     return <KaHub player={player} onOpen={function(s){ go(s.screen); }} onExit={function(){ clearKaHash(); go('home'); }}/>;
   }
@@ -447,6 +455,17 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
               }
               {goalInfo.current>0&&<div style={{fontSize:10,color:G400,marginTop:4}}>Streak: {goalInfo.current} Tag{goalInfo.current!==1?'e':''} · Bestwert: {goalInfo.best} Tag{goalInfo.best!==1?'e':''}</div>}
             </div>
+            {adventActive(player)&&(function(){
+              var t = adventToday(), done = !!adventLocal(player.id)[t];
+              return <button data-advent-tile="1" onClick={function(){go('advent');}} style={{width:'100%',display:'flex',alignItems:'center',gap:12,padding:'14px',marginBottom:14,borderRadius:16,border:'none',cursor:'pointer',textAlign:'left',touchAction:'manipulation',background:'linear-gradient(135deg,#b91c1c,#7f1d1d)',boxShadow:'0 4px 14px rgba(185,28,28,0.35)'}}>
+                <span style={{fontSize:34}}>🎄</span>
+                <div style={{flex:1}}>
+                  <div style={{fontWeight:'bold',fontSize:15,color:'white'}}>Henrys Adventskalender</div>
+                  <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>{done ? 'Türchen '+t+' ist offen – morgen kommt das nächste 🐶' : 'Türchen '+t+' wartet: Henry + '+ADVENT_DAYS[t].pts+' Punkte 🎁'}</div>
+                </div>
+                <span style={{color:'white',fontSize:20}}>›</span>
+              </button>;
+            })()}
             {kaAllowed(player)&&(function(){
               var nx = kaNext(), d = nx ? kaDaysUntil(nx.date) : -1;
               return <button data-ka-tile="1" onClick={function(){go('ka_hub');}} style={{width:'100%',display:'flex',alignItems:'center',gap:12,padding:'14px',marginBottom:14,borderRadius:16,border:'none',cursor:'pointer',textAlign:'left',touchAction:'manipulation',background:'linear-gradient(135deg,#0f766e,#134e4a)',boxShadow:'0 4px 14px rgba(15,118,110,0.35)'}}>
