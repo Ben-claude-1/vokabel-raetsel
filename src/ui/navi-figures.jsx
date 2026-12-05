@@ -27,7 +27,16 @@ var HEART_REGION_NAMES = {
   ohv:'obere Hohlvene', uhv:'untere Hohlvene', rVorhof:'rechter Vorhof', rKammer:'rechte Kammer', lart:'Lungenarterie',
   lVorhof:'linker Vorhof', lKammer:'linke Kammer', aorta:'Aorta', lven:'Lungenvenen',
 };
-function HeartArt({ colors, onRegion }){
+// beat (nur Animation): a/v = Vorhöfe/Kammern ziehen sich zusammen (0–1),
+// sail/pocket = Segel-/Taschenklappen offen (0–1).
+function flap(px, py, len, deg, k){
+  var r = deg*Math.PI/180, x2 = px+len*Math.cos(r), y2 = py+len*Math.sin(r);
+  return <g key={k}><line x1={px} y1={py} x2={x2} y2={y2} stroke={INK} strokeWidth="5" strokeLinecap="round"/><line x1={px} y1={py} x2={x2} y2={y2} stroke="white" strokeWidth="3" strokeLinecap="round"/></g>;
+}
+function lerp(a, b, t){ return a+(b-a)*t; }
+function scaleAt(cx, cy, s){ return 'translate('+cx+','+cy+') scale('+s+') translate('+(-cx)+','+(-cy)+')'; }
+function HeartArt({ colors, onRegion, beat }){
+  var bt = beat || null, sa = bt ? 1-0.16*bt.a : 1, sv = bt ? 1-0.14*bt.v : 1;
   function col(id){ var c = colors ? colors[id] : HEART_REGIONS[id]; return c==='blue' ? BLUE : c==='red' ? RED : c || '#e2e8f0'; }
   function tap(id){ return onRegion ? {onClick:function(){ onRegion(id); }, style:{cursor:'pointer'}} : {}; }
   return <g>
@@ -39,17 +48,18 @@ function HeartArt({ colors, onRegion }){
     {/* Herzmuskel außen */}
     <path d="M114,150 Q110,96 150,92 L240,90 Q282,92 282,150 Q284,236 196,314 Q128,268 114,150 Z" fill={MUSCLE} stroke={WALL} strokeWidth="2"/>
     {/* Vorhöfe und Kammern */}
-    <ellipse {...tap('rVorhof')} cx="146" cy="126" rx="28" ry="27" fill={col('rVorhof')} stroke={INK} strokeWidth="1.2"/>
-    <ellipse {...tap('lVorhof')} cx="240" cy="120" rx="28" ry="24" fill={col('lVorhof')} stroke={INK} strokeWidth="1.2"/>
-    <path {...tap('rKammer')} d="M124,166 L186,166 L186,290 Q152,268 124,200 Z" fill={col('rKammer')} stroke={INK} strokeWidth="1.2"/>
-    <path {...tap('lKammer')} d="M198,166 L268,166 Q272,232 198,298 Z" fill={col('lKammer')} stroke={INK} strokeWidth="1.2"/>
+    <ellipse {...tap('rVorhof')} cx="146" cy="126" rx={28*sa} ry={27*sa} fill={col('rVorhof')} stroke={INK} strokeWidth="1.2"/>
+    <ellipse {...tap('lVorhof')} cx="240" cy="120" rx={28*sa} ry={24*sa} fill={col('lVorhof')} stroke={INK} strokeWidth="1.2"/>
+    <path {...tap('rKammer')} transform={bt?scaleAt(155,215,sv):undefined} d="M124,166 L186,166 L186,290 Q152,268 124,200 Z" fill={col('rKammer')} stroke={INK} strokeWidth="1.2"/>
+    <path {...tap('lKammer')} transform={bt?scaleAt(233,215,sv):undefined} d="M198,166 L268,166 Q272,232 198,298 Z" fill={col('lKammer')} stroke={INK} strokeWidth="1.2"/>
     {/* Herzscheidewand */}
     <line x1="192" y1="96" x2="192" y2="306" stroke={WALL} strokeWidth="8" strokeLinecap="round"/>
     {/* Segelklappen zwischen Vorhof und Kammer */}
-    <g fill="white" stroke={INK} strokeWidth="1">
+    {bt ? <g>{[flap(132,158,15,lerp(0,80,bt.sail),1), flap(162,158,15,lerp(180,100,bt.sail),2), flap(226,154,15,lerp(0,80,bt.sail),3), flap(256,154,15,lerp(180,100,bt.sail),4)]}</g>
+    : <g fill="white" stroke={INK} strokeWidth="1">
       <polygon points="132,156 146,156 140,176"/><polygon points="148,156 162,156 156,176"/>
       <polygon points="226,152 240,152 234,172"/><polygon points="242,152 256,152 250,172"/>
-    </g>
+    </g>}
     {/* Hohlvenen */}
     <path {...tap('ohv')} d="M140,14 L140,102" fill="none" stroke={col('ohv')} strokeWidth="16"/>
     <path {...tap('uhv')} d="M130,150 Q108,166 108,204 L108,326" fill="none" stroke={col('uhv')} strokeWidth="16"/>
@@ -61,13 +71,14 @@ function HeartArt({ colors, onRegion }){
       <path d="M276,134 L262,130" stroke={col('lven')} strokeWidth="10"/>
     </g>
     {/* Taschenklappen am Ausgang der Kammern */}
-    <g fill="white" stroke={INK} strokeWidth="1">
+    {bt ? <g>{[flap(175,174,8,lerp(20,-80,bt.pocket),1), flap(189,174,8,lerp(160,260,bt.pocket),2), flap(205,174,8,lerp(20,-80,bt.pocket),3), flap(219,174,8,lerp(160,260,bt.pocket),4)]}</g>
+    : <g fill="white" stroke={INK} strokeWidth="1">
       <path d="M175,170 Q182,182 189,170 Z"/><path d="M205,170 Q212,182 219,170 Z"/>
-    </g>
+    </g>}
     {/* Fließrichtung */}
-    <g fill={INK} fontSize="11" fontWeight="bold" textAnchor="middle">
+    {!bt&&<g fill={INK} fontSize="11" fontWeight="bold" textAnchor="middle">
       <text x="140" y="70">↓</text><text x="108" y="250">↑</text><text x="212" y="140">↑</text><text x="182" y="140">↑</text>
-    </g>
+    </g>}
   </g>;
 }
 
@@ -105,9 +116,12 @@ function AirwaysArt(){
 }
 
 // ─── Brust- und Bauchatmung (phase 0 = ausgeatmet, 1 = eingeatmet) ───────────
-function BreathArt({ phase }){
+// rib/dia getrennt (Animation Brust- vs. Bauchatmung), glow hebt arbeitende Muskeln hervor.
+function BreathArt({ phase, rib, dia, glow }){
   var ph = phase || 0;
-  var lift = ph*8, dome = 214 + ph*44, lungBottom = 258 + ph*24, spread = ph*8;
+  var r = rib!=null ? rib : ph, d = dia!=null ? dia : ph;
+  var lift = r*8, dome = 214 + d*44, lungBottom = 258 + d*24, spread = r*8;
+  var gl = glow || {};
   var ribs = [0,1,2,3,4];
   return <g>
     {/* Brustkorb-Umriss */}
@@ -121,25 +135,25 @@ function BreathArt({ phase }){
     {/* Rippen + Zwischenrippenmuskeln */}
     {ribs.map(function(i){
       var y = 92 + i*36 - lift*(i+1)/3;
-      var dy = 24 - ph*10;
+      var dy = 24 - r*10;
       return <g key={i}>
         <path d={'M190,'+y+' Q140,'+(y-6)+' '+(108-spread)+','+(y+dy)} fill="none" stroke="#a8a29e" strokeWidth="6" strokeLinecap="round"/>
         <path d={'M190,'+y+' Q240,'+(y-6)+' '+(272+spread)+','+(y+dy)} fill="none" stroke="#a8a29e" strokeWidth="6" strokeLinecap="round"/>
         {i<4&&[0,1,2].map(function(k){
-          var x = 236 + k*12 + spread*0.6, y1 = y + 4 + k*4 + (dy*0.25), y2 = y1 + 28 - ph*4;
-          return <line key={k} x1={x} y1={y1} x2={x+6} y2={y2} stroke={RE} strokeWidth="2.5" strokeLinecap="round"/>;
+          var x = 236 + k*12 + spread*0.6, y1 = y + 4 + k*4 + (dy*0.25), y2 = y1 + 28 - r*4;
+          return <line key={k} x1={x} y1={y1} x2={x+6} y2={y2} stroke={gl.rib?'#dc2626':RE} strokeWidth={gl.rib?4:2.5} strokeLinecap="round"/>;
         })}
       </g>;
     })}
     {/* Brustbein */}
     <rect x="186" y="84" width="8" height="150" rx="3" fill="#d6d3d1" stroke={G400} strokeWidth="1"/>
     {/* Zwerchfell */}
-    <path d={'M'+(100-spread)+',300 Q190,'+dome+' '+(280+spread)+',300'} fill="none" stroke="#9a3412" strokeWidth="8" strokeLinecap="round"/>
+    <path d={'M'+(100-spread)+',300 Q190,'+dome+' '+(280+spread)+',300'} fill="none" stroke={gl.dia?'#ea580c':'#9a3412'} strokeWidth={gl.dia?11:8} strokeLinecap="round"/>
   </g>;
 }
 
 // ─── Gasaustausch am Lungenbläschen ──────────────────────────────────────────
-function GasArt(){
+function GasArt({ bare }){
   var rbc = [[70,186],[110,206],[262,214],[300,196],[336,176]];
   return <g>
     <defs>
@@ -150,21 +164,23 @@ function GasArt(){
     </defs>
     {/* Bronchiole */}
     <rect x="172" y="0" width="36" height="58" fill="#e0f2fe" stroke={INK} strokeWidth="1.2"/>
-    <line x1="182" y1="6" x2="182" y2="50" stroke="#0369a1" strokeWidth="2.5" markerEnd="url(#naviArr)"/>
-    <line x1="198" y1="50" x2="198" y2="6" stroke="#64748b" strokeWidth="2.5" markerEnd="url(#naviArr)"/>
+    {!bare&&<line x1="182" y1="6" x2="182" y2="50" stroke="#0369a1" strokeWidth="2.5" markerEnd="url(#naviArr)"/>}
+    {!bare&&<line x1="198" y1="50" x2="198" y2="6" stroke="#64748b" strokeWidth="2.5" markerEnd="url(#naviArr)"/>}
     {/* Alveole */}
     <circle cx="190" cy="120" r="70" fill="#e0f2fe" stroke="#0369a1" strokeWidth="3"/>
     <text x="190" y="118" textAnchor="middle" fontSize="11" fill="#0369a1">Luft</text>
     {/* Kapillare */}
     <path d="M30,166 Q190,296 350,166" fill="none" stroke={INK} strokeWidth="26" strokeLinecap="round"/>
     <path d="M30,166 Q190,296 350,166" fill="none" stroke="url(#naviCap)" strokeWidth="22" strokeLinecap="round"/>
-    {rbc.map(function(p,i){ return <ellipse key={i} cx={p[0]} cy={p[1]} rx="8" ry="5" fill={RED_D} stroke="white" strokeWidth="1"/>; })}
+    {!bare&&rbc.map(function(p,i){ return <ellipse key={i} cx={p[0]} cy={p[1]} rx="8" ry="5" fill={RED_D} stroke="white" strokeWidth="1"/>; })}
     {/* Gase */}
+    {!bare&&<g>
     <line x1="164" y1="160" x2="164" y2="214" stroke={RED_D} strokeWidth="3" markerEnd="url(#naviArr)"/>
     <text x="150" y="190" textAnchor="end" fontSize="11" fontWeight="bold" fill={RED_D}>O₂</text>
     <line x1="216" y1="216" x2="216" y2="162" stroke={BLUE_D} strokeWidth="3" markerEnd="url(#naviArr)"/>
     <text x="230" y="190" fontSize="11" fontWeight="bold" fill={BLUE_D}>CO₂</text>
     <text x="40" y="214" fontSize="16" fill={INK}>→</text><text x="326" y="214" fontSize="16" fill={INK}>→</text>
+    </g>}
   </g>;
 }
 
@@ -482,4 +498,4 @@ function LabelRound({ figId, mode, onFinish }){
   </div>;
 }
 
-export { NAVI_FIG, HEART_REGIONS, HEART_REGION_NAMES, HeartArt, BreathArt, LabelFigure, LabelRound };
+export { NAVI_FIG, HEART_REGIONS, HEART_REGION_NAMES, HeartArt, BreathArt, GasArt, CirculationArt, LabelFigure, LabelRound };

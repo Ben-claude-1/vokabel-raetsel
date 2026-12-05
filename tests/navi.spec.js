@@ -386,3 +386,26 @@ test('NaWi: Schreib-Frage mit falscher Antwort zeigt die richtige', async ({ pag
   await expect(page.locator('b:has-text("21 %")')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('NaWi: Abläufe in Bewegung — alle Animationen, Bauch-/Brustatmung umschalten', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await withProgress(page, progress({}));
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Abläufe in Bewegung")').click();
+  for (const id of ['atmung', 'gas', 'herz', 'kreislauf']) {
+    await page.locator('[data-anim="' + id + '"]').click();
+    const step = page.locator('[data-anim-step]');
+    await expect(step).toBeVisible();
+    // läuft die Animation? Nach einer Weile steht ein anderer Schritt da.
+    const first = await step.getAttribute('data-anim-step');
+    await expect.poll(() => step.getAttribute('data-anim-step'), { timeout: 12000 }).not.toBe(first);
+    if (id === 'atmung') {
+      await expect(page.locator('text=Zwerchfell zieht sich zusammen, senkt sich ab').first()).toBeVisible();
+      await page.locator('[data-breath-mode="brust"]').click();
+      await expect(page.locator('text=Die Zwischenrippenmuskeln ziehen sich zusammen.').first()).toBeVisible();
+    }
+    await page.locator('button:has-text("←")').click();
+  }
+  expect(errors).toEqual([]);
+});

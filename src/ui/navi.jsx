@@ -4,6 +4,7 @@
 // Navigation, keine Sprach-Menüs):
 //   📖 Die Reise von Eri   Geschichte in 8 Stationen, Fragen nach jedem Absatz
 //   🖍️ Beschriften-Labor   erst Begriffe schieben, nach 2 Runden selbst tippen
+//   🎬 Abläufe         Atmung, Gasaustausch, Herz, Kreislauf als Animation
 //   🗂️ Lernkarten          Karteikarten zum Umdrehen, Karteikasten mit 4 Fächern
 //   🧠 Wissens-Check       10 Fragen, schwächste zuerst
 //   🎮 Spiele              Kreislauf-Rennen, Herz ausmalen, Wahr/Falsch-Blitz,
@@ -23,6 +24,7 @@ import { useEffect, useMemo, useRef, useState } from '../core/react.js';
 import { speakLong, ttsSupported } from '../core/tts.js';
 import { BtnStyle, G100, G200, G400, G500, G600, G700, G900, GR, RE } from '../core/theme.js';
 import { BreathArt, HEART_REGIONS, HEART_REGION_NAMES, HeartArt, LabelRound, NAVI_FIG } from './navi-figures.jsx';
+import { ANIM_FOR_FIG, AnimMenu, AnimScreen } from './navi-anim.jsx';
 
 var C1 = '#be123c', C2 = '#7f1d1d', CL = '#fff1f2', GOLD = '#f59e0b';
 var GAME_CAP_PER_DAY = 3; // so oft am Tag gibt ein Spiel Punkte
@@ -249,6 +251,7 @@ function NaviHome({ p, go }){
     {[
       {icon:'📖', title:'Die Reise von Eri', sub:'Geschichte · '+stDone+'/'+NAVI_STATIONS.length+' Stationen', bar:prog.story, action:function(){ go('story'); }},
       {icon:'🖍️', title:'Beschriften-Labor', sub:'Herz, Lunge, Kreislauf · '+figStars+'/'+NAVI_FIGURES.length+' ⭐', bar:prog.figures, action:function(){ go('labs'); }},
+      {icon:'🎬', title:'Abläufe in Bewegung', sub:'Bauch-/Brustatmung, Herzschlag, Kreislauf animiert', action:function(){ go('anims'); }},
       {icon:'🗂️', title:'Lernkarten', sub:'Karte umdrehen · '+NAVI_CARDS.filter(function(c){ return cardBox(p,c.id)>=2; }).length+'/'+NAVI_CARDS.length+' sicher', action:function(){ go('cards'); }},
       {icon:'🧠', title:'Wissens-Check', sub:'10 Fragen — deine schwächsten zuerst', bar:prog.knowledge, action:function(){ go('quiz'); }},
       {icon:'🎮', title:'Spiele', sub:'Kreislauf-Rennen, Herz ausmalen, Memory …', action:function(){ go('games'); }},
@@ -398,6 +401,7 @@ function StationPlayer({ station, p, update, award, go }){
       <div style={{fontWeight:900, fontSize:18, color:C2, marginBottom:4}}>Station geschafft!</div>
       <div style={{fontSize:13, color:G600, marginBottom:4}}>{stats.first} von {totalQ} Fragen beim ersten Versuch richtig</div>
       <div style={{fontSize:14, fontWeight:'bold', color:GOLD, marginBottom:12}}>+{stats.pts} Punkte</div>
+      {station.figure&&ANIM_FOR_FIG[station.figure]&&<button onClick={function(){ go('anim', ANIM_FOR_FIG[station.figure]); }} style={BtnStyle('#ecfeff','#0e7490',{width:'100%', padding:'11px', fontSize:14, marginBottom:8, border:'1px solid #67e8f9'})}>🎬 Den Ablauf in Bewegung ansehen</button>}
       {station.figure&&<button onClick={function(){ go('lab', station.figure); }} style={BtnStyle('#0e7490','white',{width:'100%', padding:'12px', fontSize:14, marginBottom:8})}>🖍️ Jetzt „{NAVI_FIG[station.figure].title}" beschriften</button>}
       {station.n < NAVI_STATIONS.length
         ? <button onClick={function(){ go('station', station.n+1); }} style={BtnStyle(C1,'white',{width:'100%', padding:'12px', fontSize:14, marginBottom:8})}>Weiter zu Station {station.n+1} ▶</button>
@@ -485,6 +489,7 @@ function LabScreen({ figId, p, update, award, go }){
         <div style={{fontSize:11.5, color:mode==='drag'?'#0e7490':'#92400e'}}>{practice ? '🧩 Übungsrunde (zählt nicht)' : mode==='drag' ? '🧩 Begriffe schieben · Runde '+(f.drag+1)+' von '+DRAG_NEEDED : '✍️ Selbst eintippen · '+Math.min(f.type,TYPE_NEEDED)+'/'+TYPE_NEEDED+' fehlerfrei'}</div>
       </div>
     </div>
+    {ANIM_FOR_FIG[figId]&&!result&&<button onClick={function(){ go('anim', ANIM_FOR_FIG[figId]); }} style={{border:'1px solid #67e8f9', background:'#ecfeff', color:'#0e7490', borderRadius:10, padding:'5px 10px', fontSize:12, fontWeight:'bold', cursor:'pointer', marginBottom:6}}>🎬 Ablauf in Bewegung ansehen</button>}
     <LabelRound key={figId+'-'+round+'-'+mode} figId={figId} mode={mode} onFinish={onFinish}/>
     {result&&<div style={card({marginTop:10, textAlign:'center', border:'2px solid '+(result.success?'#86efac':'#fdba74'), background:result.success?'#f0fdf4':'#fff7ed'})}>
       <div style={{fontSize:30}}>{result.success?'🎉':'💪'}</div>
@@ -1321,8 +1326,8 @@ function TestScreen({ p, update, award, go }){
 
 // ─── Rahmen ──────────────────────────────────────────────────────────────────
 var TITLES = {home:'🫀 NaWi', story:'📖 Die Reise von Eri', station:'📖 Die Reise von Eri', labs:'🖍️ Beschriften-Labor', lab:'🖍️ Beschriften-Labor',
-  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', test:'🏆 Probe-Klassenarbeit'};
-var BACK = {cards:'home', story:'home', station:'story', labs:'home', lab:'labs', quiz:'home', games:'home', game:'games', tips:'home', test:'home'};
+  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', test:'🏆 Probe-Klassenarbeit', anims:'🎬 Abläufe in Bewegung', anim:'🎬 Abläufe in Bewegung'};
+var BACK = {cards:'home', story:'home', station:'story', labs:'home', lab:'labs', quiz:'home', games:'home', game:'games', tips:'home', test:'home', anims:'home', anim:'anims'};
 
 // Lernstand in Prozent für die Fächer-Auswahl unter „Klassenarbeiten“.
 function notePct(pid, p){ try{ localStorage.setItem('ka_pct_navi_'+pid, String(naviProgress(p).pct)); }catch(e){} }
@@ -1371,6 +1376,8 @@ function NaviApp({ player, onUpdateScore, onExit, initialView }){
   else if(view.v==='game') body = <GameScreen key={view.arg} id={view.arg} p={p} update={update} award={award}/>;
   else if(view.v==='cards') body = <CardsScreen p={p} update={update} award={award}/>;
   else if(view.v==='tips') body = <TipsScreen/>;
+  else if(view.v==='anims') body = <AnimMenu go={go} tile={tile}/>;
+  else if(view.v==='anim') body = <AnimScreen key={view.arg} id={view.arg}/>;
   else if(view.v==='test') body = <TestScreen p={p} update={update} award={award} go={go}/>;
 
   return <div style={{maxWidth:480, margin:'0 auto', minHeight:'100vh', display:'flex', flexDirection:'column', background:'#fffafa'}}>
