@@ -35,6 +35,7 @@ const WortkreisReview = React.lazy(function(){ return import('../ui/swipegames.j
 const BuchstabierenReview = React.lazy(function(){ return import('../ui/buchstabieren.jsx').then(function(m){ return {default:m.BuchstabierenReview}; }); });
 const NaviApp = React.lazy(function(){ return import('../ui/navi.jsx').then(function(m){ return {default:m.NaviApp}; }); });
 const MusikApp = React.lazy(function(){ return import('../ui/musik.jsx').then(function(m){ return {default:m.MusikApp}; }); });
+const GeschichteApp = React.lazy(function(){ return import('../ui/geschichte.jsx').then(function(m){ return {default:m.GeschichteApp}; }); });
 const VokabelpaareReview = React.lazy(function(){ return import('../ui/swipegames.jsx').then(function(m){ return {default:m.VokabelpaareReview}; }); });
 
 function ScopeSwitcher({ scopes, scope, onChange, compact }) {
@@ -97,6 +98,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
     if(isAdmin) return 'admin';
     if(naviHash && naviAllowed(player)) return 'navi';
     if(location.hash==='#musik' && kaAllowed(player)) return 'musik';
+    if(location.hash==='#geschichte' && kaAllowed(player)) return 'geschichte';
     if(location.hash==='#klassenarbeiten' && kaAllowed(player)) return 'ka_hub';
     return 'home';
   });
@@ -280,7 +282,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
   // (#nawi, #musik, …) werden dabei aus der Adresse genommen, damit ein
   // Neuladen nicht wieder im Fach landet.
   function clearKaHash(){
-    if(/^#(navi|nawi|lernkarten|musik|klassenarbeiten)$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+    if(/^#(navi|nawi|lernkarten|musik|geschichte|klassenarbeiten)$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
   }
   function exitKa(){ clearKaHash(); go('ka_hub'); }
 
@@ -386,6 +388,11 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
       <MusikApp player={player} onUpdateScore={handleUpdateScore} onExit={exitKa}/>
     </React.Suspense>;
   }
+  if(screen==='geschichte'){
+    return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
+      <GeschichteApp player={player} onUpdateScore={handleUpdateScore} onExit={exitKa}/>
+    </React.Suspense>;
+  }
   if(screen==='ka_hub'){
     return <KaHub player={player} onOpen={function(s){ go(s.screen); }} onExit={function(){ clearKaHash(); go('home'); }}/>;
   }
@@ -402,7 +409,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
     grammar:'✏️ Grammar Trainer',stats:'📊 Mein Fortschritt',leaderboard:'🏆 Gesamtrangliste',word_select_trainer:'📝 Trainer',
     scoreboard:'🏆 Meine Sticker',klassenarbeit_player:'📋 Klassenarbeit',klassenarbeit_play:'📋 Klassenarbeit',
     wiederholung:'🔁 Wiederholung',satzvokabel:'🇩🇪 Satzvokabel',
-    wortkreis:'🔤 Wortkreis',vokabelpaare:'🔗 Vokabelpaare',buchstabieren:'✍️ Buchstabieren',navi:'🫀 NaWi',musik:'🎵 Musik',ka_hub:'📝 Klassenarbeiten'
+    wortkreis:'🔤 Wortkreis',vokabelpaare:'🔗 Vokabelpaare',buchstabieren:'✍️ Buchstabieren',navi:'🫀 NaWi',musik:'🎵 Musik',geschichte:'🏺 Geschichte',ka_hub:'📝 Klassenarbeiten'
   };
 
   var mainScreens = isAdmin
@@ -446,7 +453,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
                 <span style={{fontSize:34}}>📝</span>
                 <div style={{flex:1}}>
                   <div style={{fontWeight:'bold',fontSize:15,color:'white'}}>Klassenarbeiten</div>
-                  <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>{nx ? 'Als Nächstes: '+nx.icon+' '+nx.subject+(nx.tentative?' (Termin folgt)':' am '+kaDateText(nx.date)+(d===0?' – heute!':d===1?' – morgen!':' – noch '+d+' Tage')) : 'NaWi, Musik … üben mit Spielen und Geschichten'}</div>
+                  <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>{nx ? 'Als Nächstes: '+nx.icon+' '+nx.subject+(nx.tentative?' (Termin folgt)':' am '+kaDateText(nx.date)+(d===0?' – heute!':d===1?' – morgen!':' – noch '+d+' Tage')) : 'NaWi, Musik, Geschichte … üben mit Spielen und Geschichten'}</div>
                 </div>
                 <span style={{color:'white',fontSize:20}}>›</span>
               </button>;

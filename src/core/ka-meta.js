@@ -12,6 +12,9 @@ var KA_SUBJECTS = [
     c1:'#be123c', c2:'#7f1d1d', progressKey:'navi_progress_'},
   {id:'musik', screen:'musik', icon:'🎵', subject:'Musik', topic:'Noten, Takt & Bach', date:'2026-12-15', tentative:true,
     c1:'#6d28d9', c2:'#3b0764', progressKey:'musik_progress_'},
+  // Termin der 1. Lernkontrolle steht nicht auf der Checkliste: Platzhalter, bis er bekannt ist.
+  {id:'geschichte', screen:'geschichte', icon:'🏺', subject:'Geschichte', topic:'Frühzeit des Menschen', date:'2026-12-17', tentative:true,
+    c1:'#b45309', c2:'#78350f', progressKey:'geschichte_progress_'},
 ];
 
 function kaDaysUntil(date){
