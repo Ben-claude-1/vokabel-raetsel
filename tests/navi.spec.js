@@ -472,3 +472,29 @@ test('NaWi: Abläufe in Bewegung — alle Animationen, Bauch-/Brustatmung umscha
   }
   expect(errors).toEqual([]);
 });
+
+test('NaWi: Fachbegriffe-Lexikon — Liste, Suche, Themenfilter', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await withProgress(page, progress());
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Fachbegriffe-Lexikon")').click();
+  await expect(page.locator('text=📚 Fachbegriffe')).toBeVisible();
+  const all = await page.locator('[data-lex-term]').count();
+  expect(all).toBeGreaterThan(40);
+  // jeder Eintrag hat beide Erklärungen
+  expect(await page.locator('text=Was ist das?').count()).toBe(all);
+  expect(await page.locator('text=Was macht es?').count()).toBe(all);
+  // Suche (mit Umlaut-Toleranz): „zwerchfell“ → Zwerchfell zuerst
+  await page.locator('[data-lex-search]').fill('zwerchfell');
+  await expect(page.locator('[data-lex-term]').first()).toHaveAttribute('data-lex-term', 'Zwerchfell');
+  await page.locator('[data-lex-search]').fill('Hamoglobin-gibts-nicht');
+  await expect(page.locator('text=Nichts gefunden')).toBeVisible();
+  await page.locator('[data-lex-search]').fill('');
+  // Themenfilter Herz
+  await page.locator('[data-lex-topic="herz"]').click();
+  await expect(page.locator('[data-lex-term="Segelklappen"]')).toBeVisible();
+  await expect(page.locator('[data-lex-term="Zwerchfell"]')).toHaveCount(0);
+  await page.screenshot({ path: '/tmp/navi-lexikon.png' });
+  expect(errors).toEqual([]);
+});

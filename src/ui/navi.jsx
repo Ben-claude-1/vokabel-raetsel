@@ -19,7 +19,7 @@ import {
   TYPE_NEEDED, UNLOCK_PCT, daysUntilTest, emptyProgress, figMode, figState, naviCheck, naviGrade, naviKeywords,
   naviLoad, naviProgress, naviSave, parseDetective, pickQuestions, questionById, recordQuestion, shuffled, typedVariant, checkTyped,
   NAVI_CARDS, cardBox, pickCards, recordCard, NAVI_BREATH_TABLE,
-  NAVI_TERMS2, NAVI_CLOZE2, parseCloze2, NAVI_FIX, NAVI_WHY,
+  NAVI_TERMS2, NAVI_CLOZE2, parseCloze2, NAVI_FIX, NAVI_WHY, NAVI_GLOSSARY, naviNorm,
 } from '../core/navi.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react.js';
 import { speakLong, ttsSupported } from '../core/tts.js';
@@ -256,6 +256,7 @@ function NaviHome({ p, go }){
       {icon:'🗂️', title:'Lernkarten', sub:'Karte umdrehen · '+NAVI_CARDS.filter(function(c){ return cardBox(p,c.id)>=2; }).length+'/'+NAVI_CARDS.length+' sicher', action:function(){ go('cards'); }},
       {icon:'🧠', title:'Wissens-Check', sub:'10 Fragen — deine schwächsten zuerst', bar:prog.knowledge, action:function(){ go('quiz'); }},
       {icon:'🎮', title:'Spiele', sub:'Kreislauf-Rennen, Herz ausmalen, Memory …', action:function(){ go('games'); }},
+      {icon:'📚', title:'Fachbegriffe-Lexikon', sub:NAVI_GLOSSARY.length+' Begriffe: was ist das, was macht es?', action:function(){ go('lexikon'); }},
       {icon:'💡', title:'Merk-Tricks', sub:'Reime und Eselsbrücken', action:function(){ go('tips'); }},
     ].map(function(it, i){
       return <button key={i} onClick={it.action} style={tile()}>
@@ -1038,6 +1039,42 @@ function TipsScreen(){
   })}</div>;
 }
 
+// ─── Fachbegriffe-Lexikon ────────────────────────────────────────────────────
+function LexikonScreen(){
+  var [q, setQ] = useState('');
+  var [topic, setTopic] = useState('all');
+  var nq = naviNorm(q);
+  var list = NAVI_GLOSSARY.filter(function(g){
+    if(topic!=='all' && g.k!==topic) return false;
+    return !nq || naviNorm(g.t+' '+g.was+' '+g.macht).indexOf(nq)>=0;
+  });
+  if(nq) list = list.slice().sort(function(a,b){ return (naviNorm(a.t).indexOf(nq)>=0?0:1) - (naviNorm(b.t).indexOf(nq)>=0?0:1); });
+  var chip = function(on){ return {padding:'6px 10px', borderRadius:999, border:'1px solid '+(on?C1:G200), background:on?C1:'white', color:on?'white':G600, fontSize:12, cursor:'pointer', whiteSpace:'nowrap'}; };
+  return <div>
+    <input data-lex-search value={q} onChange={function(e){ setQ(e.target.value); }} placeholder="🔍 Begriff suchen, z. B. Zwerchfell"
+      style={{width:'100%', boxSizing:'border-box', padding:'11px 12px', borderRadius:12, border:'1px solid '+G200, fontSize:15, marginBottom:8}}/>
+    <div style={{display:'flex', gap:6, overflowX:'auto', paddingBottom:6, marginBottom:6}}>
+      <button onClick={function(){ setTopic('all'); }} style={chip(topic==='all')}>Alle</button>
+      {Object.keys(NAVI_TOPICS).filter(function(k){ return NAVI_GLOSSARY.some(function(g){ return g.k===k; }); }).map(function(k){
+        return <button key={k} data-lex-topic={k} onClick={function(){ setTopic(k); }} style={chip(topic===k)}>{NAVI_TOPICS[k].icon} {NAVI_TOPICS[k].label}</button>;
+      })}
+    </div>
+    <div style={{fontSize:12, color:G500, marginBottom:8}}>{list.length} {list.length===1?'Begriff':'Begriffe'}</div>
+    {list.length===0 && <div style={card({textAlign:'center', color:G500})}>Nichts gefunden. Versuch ein anderes Wort.</div>}
+    {list.map(function(g){
+      return <div key={g.t} data-lex-term={g.t} style={card({borderLeft:'5px solid '+C1})}>
+        <div style={{display:'flex', gap:8, alignItems:'center', marginBottom:6}}>
+          <div style={{flex:1, fontWeight:'bold', fontSize:15, color:C2}}>{g.t}</div>
+          <span style={{fontSize:11, color:G400}}>{NAVI_TOPICS[g.k].icon}</span>
+          <ReadButton text={g.t+'. Was ist das? '+g.was+' Was macht es? '+g.macht}/>
+        </div>
+        <div style={{fontSize:13.5, color:G700, lineHeight:1.5, marginBottom:5}}><b style={{color:'#0e7490'}}>Was ist das?</b> {g.was}</div>
+        <div style={{fontSize:13.5, color:G700, lineHeight:1.5}}><b style={{color:'#15803d'}}>Was macht es?</b> {g.macht}</div>
+      </div>;
+    })}
+  </div>;
+}
+
 // ─── Probe-Klassenarbeit ─────────────────────────────────────────────────────
 function buildTest(){
   var orderQ = ['w1','k1','a10'][Math.floor(Math.random()*3)];
@@ -1444,8 +1481,8 @@ function TestScreen({ p, update, award, go }){
 
 // ─── Rahmen ──────────────────────────────────────────────────────────────────
 var TITLES = {home:'🫀 NaWi', story:'📖 Die Reise von Eri', station:'📖 Die Reise von Eri', labs:'🖍️ Beschriften-Labor', lab:'🖍️ Beschriften-Labor',
-  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', test:'🏆 Probe-Klassenarbeit', anims:'🎬 Abläufe in Bewegung', anim:'🎬 Abläufe in Bewegung'};
-var BACK = {cards:'home', story:'home', station:'story', labs:'home', lab:'labs', quiz:'home', games:'home', game:'games', tips:'home', test:'home', anims:'home', anim:'anims'};
+  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', lexikon:'📚 Fachbegriffe', test:'🏆 Probe-Klassenarbeit', anims:'🎬 Abläufe in Bewegung', anim:'🎬 Abläufe in Bewegung'};
+var BACK = {cards:'home', story:'home', station:'story', labs:'home', lab:'labs', quiz:'home', games:'home', game:'games', tips:'home', lexikon:'home', test:'home', anims:'home', anim:'anims'};
 
 // Lernstand in Prozent für die Fächer-Auswahl unter „Klassenarbeiten“.
 function notePct(pid, p){ try{ localStorage.setItem('ka_pct_navi_'+pid, String(naviProgress(p).pct)); }catch(e){} }
@@ -1494,6 +1531,7 @@ function NaviApp({ player, onUpdateScore, onExit, initialView }){
   else if(view.v==='game') body = <GameScreen key={view.arg} id={view.arg} p={p} update={update} award={award}/>;
   else if(view.v==='cards') body = <CardsScreen p={p} update={update} award={award}/>;
   else if(view.v==='tips') body = <TipsScreen/>;
+  else if(view.v==='lexikon') body = <LexikonScreen/>;
   else if(view.v==='anims') body = <AnimMenu go={go} tile={tile}/>;
   else if(view.v==='anim') body = <AnimScreen key={view.arg} id={view.arg}/>;
   else if(view.v==='test') body = <TestScreen p={p} update={update} award={award} go={go}/>;

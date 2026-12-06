@@ -503,6 +503,74 @@ var NAVI_WHY = [
    model:'Arterien führen das Blut vom Herzen weg und haben eine dicke, elastische Wand. Venen führen es zum Herzen hin, ihre Wand ist dünner und sie haben Venenklappen.'},
 ];
 
+// ─── Fachbegriffe-Lexikon ────────────────────────────────────────────────────
+// t = Begriff, k = Thema (NAVI_TOPICS), was = Was ist das?, macht = Was macht es?
+var NAVI_GLOSSARY = [
+  // Luft & Atemgase
+  {t:'Sauerstoff', k:'luft', was:'Ein unsichtbares Gas. Die Luft besteht zu etwa 21 % aus Sauerstoff.', macht:'Die Zellen brauchen ihn für die Zellatmung, um aus Traubenzucker Energie zu gewinnen.'},
+  {t:'Kohlenstoffdioxid', k:'luft', was:'Ein Gas, das bei der Zellatmung als Abfall entsteht. In der Einatemluft sind nur etwa 0,04 %.', macht:'Es wird vom Blut zur Lunge gebracht und ausgeatmet. In der Ausatemluft sind etwa 4 %.'},
+  {t:'Stickstoff', k:'luft', was:'Das häufigste Gas der Luft, etwa 78 %.', macht:'Der Körper braucht ihn beim Atmen nicht. Er wird genauso wieder ausgeatmet, wie er eingeatmet wurde.'},
+  {t:'Kalkwasser', k:'luft', was:'Eine klare Flüssigkeit für Versuche.', macht:'Sie wird milchig-trüb, wenn Kohlenstoffdioxid hineinkommt. So weist man nach, dass Ausatemluft viel Kohlenstoffdioxid enthält.'},
+  // Weg der Luft
+  {t:'Nase', k:'weg', was:'Der Anfang der Atemwege. Innen hat sie Schleimhaut und feine Härchen.', macht:'Sie filtert Staub aus der Luft, wärmt sie an und befeuchtet sie.'},
+  {t:'Rachen', k:'weg', was:'Der Raum hinter Nase und Mund.', macht:'Hier kreuzen sich Luftweg und Speiseweg. Die Luft geht weiter in die Luftröhre.'},
+  {t:'Kehlkopf', k:'weg', was:'Der Eingang der Luftröhre mit dem Kehldeckel und den Stimmbändern.', macht:'Der Kehldeckel verschließt beim Schlucken die Luftröhre, damit kein Essen hineinrutscht. Mit den Stimmbändern sprechen wir.'},
+  {t:'Luftröhre', k:'weg', was:'Ein Rohr mit Knorpelspangen vom Kehlkopf bis zur Lunge.', macht:'Sie leitet die Luft zur Lunge. Die Knorpelspangen halten sie offen. Flimmerhärchen und Schleim transportieren Staub nach oben.'},
+  {t:'Bronchien', k:'weg', was:'Die zwei Äste, in die sich die Luftröhre teilt: einer in den rechten, einer in den linken Lungenflügel.', macht:'Sie leiten die Luft in die beiden Lungenflügel und verzweigen sich dort immer weiter.'},
+  {t:'Bronchiolen', k:'weg', was:'Die feinsten Verzweigungen der Bronchien.', macht:'Sie bringen die Luft bis zu den Lungenbläschen.'},
+  {t:'Lungenbläschen (Alveolen)', k:'weg', was:'Winzige Bläschen am Ende der Bronchiolen. Die Lunge hat Millionen davon.', macht:'Hier findet der Gasaustausch statt. Zusammen haben sie eine riesige Oberfläche, so groß wie ein Tennisplatz.'},
+  {t:'Lunge', k:'weg', was:'Das Atmungsorgan im Brustkorb mit einem rechten und einem linken Lungenflügel.', macht:'Sie nimmt Sauerstoff aus der Luft ins Blut auf und gibt Kohlenstoffdioxid an die Luft ab.'},
+  // Brust- & Bauchatmung
+  {t:'Zwerchfell', k:'atmung', was:'Eine kuppelförmige Muskelplatte zwischen Brustraum und Bauchraum.', macht:'Bei der Bauchatmung zieht es sich zusammen und flacht ab. Der Brustraum wird größer, Luft strömt in die Lunge.'},
+  {t:'Zwischenrippenmuskeln', k:'atmung', was:'Muskeln zwischen den Rippen.', macht:'Bei der Brustatmung heben sie die Rippen an. Der Brustkorb wird weiter, Luft strömt in die Lunge.'},
+  {t:'Brustatmung', k:'atmung', was:'Eine Art zu atmen, bei der sich der Brustkorb hebt und senkt.', macht:'Die Zwischenrippenmuskeln heben die Rippen. So kommt schnell viel Luft in die Lunge, zum Beispiel beim Sport.'},
+  {t:'Bauchatmung', k:'atmung', was:'Eine Art zu atmen, bei der sich der Bauch vorwölbt.', macht:'Das Zwerchfell zieht sich zusammen und senkt sich. So atmen wir meistens in Ruhe und im Schlaf.'},
+  {t:'Unterdruck', k:'atmung', was:'Der Druck in der Lunge ist kleiner als draußen.', macht:'Er entsteht, wenn der Brustraum größer wird. Dann strömt Luft von außen hinein: Wir atmen ein.'},
+  {t:'Überdruck', k:'atmung', was:'Der Druck in der Lunge ist größer als draußen.', macht:'Er entsteht, wenn der Brustraum kleiner wird. Dann strömt Luft hinaus: Wir atmen aus.'},
+  {t:'Brustraum', k:'atmung', was:'Der Raum im Brustkorb, in dem Lunge und Herz liegen.', macht:'Wird er größer, dehnt sich die Lunge mit und wir atmen ein. Wird er kleiner, atmen wir aus.'},
+  // Gasaustausch
+  {t:'Gasaustausch', k:'gas', was:'Der Wechsel von Sauerstoff und Kohlenstoffdioxid zwischen Luft und Blut.', macht:'In den Lungenbläschen geht Sauerstoff ins Blut, und Kohlenstoffdioxid geht aus dem Blut in die Luft.'},
+  {t:'Diffusion', k:'gas', was:'Teilchen wandern von selbst von dort, wo viele sind, dorthin, wo wenige sind.', macht:'So gelangen Sauerstoff und Kohlenstoffdioxid durch die dünnen Wände von Lungenbläschen und Kapillaren.'},
+  {t:'Kapillaren', k:'gas', was:'Die feinsten Blutgefäße, dünner als ein Haar. Ihre Wand ist nur eine Zellschicht dick.', macht:'Sie umspinnen die Lungenbläschen und alle Organe. Durch ihre dünne Wand werden Stoffe ausgetauscht.'},
+  // Zellatmung
+  {t:'Zellatmung', k:'zell', was:'Die Energiegewinnung in jeder Körperzelle.', macht:'Traubenzucker + Sauerstoff → Kohlenstoffdioxid + Wasser + Energie. Mit der Energie bewegen wir uns, wachsen und halten uns warm.'},
+  {t:'Traubenzucker (Glukose)', k:'zell', was:'Ein Zucker aus der Nahrung, der Brennstoff der Zellen.', macht:'Das Blut bringt ihn zu den Zellen. Dort wird er mit Sauerstoff „verbrannt“, dabei wird Energie frei.'},
+  {t:'Mitochondrien', k:'zell', was:'Winzige Teile in den Zellen, die „Kraftwerke der Zelle“.', macht:'In ihnen läuft die Zellatmung ab. Sie wandeln die Energie aus Traubenzucker in nutzbare Energie um.'},
+  {t:'Energie', k:'zell', was:'Die Kraft, die der Körper für alles braucht, was er tut.', macht:'Sie wird bei der Zellatmung frei. Wir brauchen sie für Bewegung, Wachstum, Denken und Körperwärme.'},
+  // Das Herz
+  {t:'Herz', k:'herz', was:'Ein Hohlmuskel, etwa so groß wie eine Faust, links in der Brust.', macht:'Es pumpt das Blut durch den Körper, in Ruhe etwa 70-mal in der Minute.'},
+  {t:'Vorhof', k:'herz', was:'Die obere Kammer jeder Herzhälfte. Es gibt einen rechten und einen linken Vorhof.', macht:'Er sammelt das Blut, das aus den Venen zum Herzen kommt, und gibt es an die Herzkammer weiter.'},
+  {t:'Herzkammer', k:'herz', was:'Der untere, kräftige Teil jeder Herzhälfte mit dicker Muskelwand.', macht:'Sie zieht sich zusammen und pumpt das Blut in die Arterien. Die linke Kammer ist am stärksten, weil sie das Blut in den ganzen Körper drückt.'},
+  {t:'Herzscheidewand', k:'herz', was:'Eine Wand, die das Herz in eine rechte und eine linke Hälfte teilt.', macht:'Sie trennt sauerstoffarmes Blut (rechts) von sauerstoffreichem Blut (links), damit es sich nicht mischt.'},
+  {t:'Segelklappen', k:'herz', was:'Ventile zwischen Vorhof und Herzkammer.', macht:'Sie schließen, wenn sich die Kammer zusammenzieht. So fließt das Blut nicht in den Vorhof zurück.'},
+  {t:'Taschenklappen', k:'herz', was:'Ventile zwischen Herzkammer und Arterie (Aorta bzw. Lungenarterie).', macht:'Sie schließen, wenn die Kammer erschlafft. So fließt das Blut nicht aus der Arterie ins Herz zurück.'},
+  {t:'Aorta', k:'herz', was:'Die größte Arterie, die Hauptschlagader. Sie beginnt an der linken Herzkammer.', macht:'Sie bringt sauerstoffreiches Blut vom Herzen in den ganzen Körper.'},
+  {t:'Hohlvene', k:'herz', was:'Die große Vene, die in den rechten Vorhof mündet (obere und untere Hohlvene).', macht:'Sie bringt sauerstoffarmes Blut aus dem Körper zurück zum Herzen.'},
+  {t:'Lungenarterie', k:'herz', was:'Das Blutgefäß, das an der rechten Herzkammer beginnt.', macht:'Sie bringt sauerstoffarmes Blut vom Herzen zur Lunge.'},
+  {t:'Lungenvene', k:'herz', was:'Das Blutgefäß, das in den linken Vorhof mündet.', macht:'Sie bringt sauerstoffreiches Blut von der Lunge zum Herzen.'},
+  {t:'Puls', k:'herz', was:'Das Klopfen, das man am Handgelenk oder Hals fühlen kann.', macht:'Er zeigt jeden Herzschlag an. So kann man zählen, wie oft das Herz in der Minute schlägt.'},
+  // Blutkreislauf
+  {t:'Lungenkreislauf (kleiner Kreislauf)', k:'kreis', was:'Der Weg des Blutes vom Herzen zur Lunge und zurück.', macht:'Rechte Herzkammer → Lungenarterie → Lunge → Lungenvene → linker Vorhof. In der Lunge nimmt das Blut Sauerstoff auf.'},
+  {t:'Körperkreislauf (großer Kreislauf)', k:'kreis', was:'Der Weg des Blutes vom Herzen durch den Körper und zurück.', macht:'Linke Herzkammer → Aorta → Organe → Hohlvene → rechter Vorhof. Die Organe bekommen Sauerstoff und Nährstoffe.'},
+  {t:'Doppelter Blutkreislauf', k:'kreis', was:'Lungenkreislauf und Körperkreislauf zusammen, beide gehen durch das Herz.', macht:'Das Blut fließt auf einer Runde zweimal durch das Herz: einmal durch die rechte und einmal durch die linke Hälfte.'},
+  {t:'Sauerstoffreiches Blut', k:'kreis', was:'Blut mit viel Sauerstoff, hellrot. Auf Bildern meist rot gezeichnet.', macht:'Es fließt von der Lunge über das linke Herz in den Körper zu den Zellen.'},
+  {t:'Sauerstoffarmes Blut', k:'kreis', was:'Blut mit wenig Sauerstoff und viel Kohlenstoffdioxid, dunkelrot. Auf Bildern meist blau gezeichnet.', macht:'Es fließt vom Körper über das rechte Herz zur Lunge.'},
+  // Arterien, Venen, Kapillaren
+  {t:'Arterie (Schlagader)', k:'gefaess', was:'Ein Blutgefäß mit dicker, elastischer, muskulöser Wand.', macht:'Sie führt das Blut vom Herzen weg. Sie hält den hohen Druck aus, mit dem das Herz pumpt.'},
+  {t:'Vene', k:'gefaess', was:'Ein Blutgefäß mit dünnerer Wand und Venenklappen.', macht:'Sie führt das Blut zum Herzen hin.'},
+  {t:'Venenklappen', k:'gefaess', was:'Kleine Ventile innen in den Venen.', macht:'Sie lassen das Blut nur in Richtung Herz fließen und verhindern, dass es zurückfließt, zum Beispiel in den Beinen.'},
+  {t:'Muskelpumpe', k:'gefaess', was:'Die Muskeln neben den Venen, zum Beispiel in den Beinen.', macht:'Wenn sie sich anspannen, drücken sie die Venen zusammen. Zusammen mit den Venenklappen wird das Blut so zum Herzen geschoben.'},
+  // Das Blut
+  {t:'Blutplasma', k:'blut', was:'Der flüssige, gelbliche Teil des Blutes, etwa 55 %. Es besteht vor allem aus Wasser.', macht:'Es transportiert Nährstoffe wie Traubenzucker, Abfallstoffe, Kohlenstoffdioxid und Wärme.'},
+  {t:'Rote Blutzellen (Erythrozyten)', k:'blut', was:'Scheibenförmige Blutzellen ohne Zellkern. Sie enthalten den roten Blutfarbstoff Hämoglobin.', macht:'Sie transportieren Sauerstoff von der Lunge zu den Zellen.'},
+  {t:'Hämoglobin', k:'blut', was:'Der rote Blutfarbstoff in den roten Blutzellen. Er enthält Eisen.', macht:'Er bindet Sauerstoff in der Lunge und gibt ihn in den Organen wieder ab.'},
+  {t:'Weiße Blutzellen (Leukozyten)', k:'blut', was:'Blutzellen mit Zellkern, die „Polizei des Körpers“.', macht:'Sie wehren Krankheitserreger wie Bakterien und Viren ab.'},
+  {t:'Blutplättchen (Thrombozyten)', k:'blut', was:'Sehr kleine Zellteilchen im Blut.', macht:'Sie sorgen bei einer Wunde für die Blutgerinnung und verschließen sie.'},
+  {t:'Blutgerinnung', k:'blut', was:'Das Verschließen einer Wunde durch das Blut selbst.', macht:'Blutplättchen verkleben, Fibrin-Fäden bilden ein Netz, darin bleiben Blutzellen hängen. Es entsteht Schorf.'},
+  {t:'Fibrin', k:'blut', was:'Ein Eiweiß, das bei der Blutgerinnung lange Fäden bildet.', macht:'Die Fäden bilden ein Netz über der Wunde, in dem sich Blutzellen verfangen. So wird die Wunde dicht.'},
+  {t:'Zentrifuge', k:'blut', was:'Ein Gerät, das Röhrchen sehr schnell im Kreis dreht.', macht:'Sie trennt das Blut in seine Bestandteile: unten die schweren Blutzellen, oben das Blutplasma.'},
+];
+
 // Notenschlüssel (wie im Englisch-Test).
 function naviGrade(pct){
   if(pct>=0.95) return 1; if(pct>=0.85) return 2; if(pct>=0.70) return 3;
@@ -781,7 +849,7 @@ export {
   NAVI_TOPICS, NAVI_QUESTIONS, NAVI_STATIONS, NAVI_TIPS,
   NAVI_RACE, NAVI_RACE_SHORT, NAVI_MEMORY, NAVI_DETECTIVE, parseDetective,
   NAVI_EXPLAIN, NAVI_MATCH, NAVI_TABLE, NAVI_CLOZE, NAVI_BREATH_SORT, NAVI_BLOOD, naviGrade,
-  NAVI_TERMS2, NAVI_CLOZE2, parseCloze2, NAVI_FIX, NAVI_WHY,
+  NAVI_TERMS2, NAVI_CLOZE2, parseCloze2, NAVI_FIX, NAVI_WHY, NAVI_GLOSSARY,
   NAVI_FIGURES, DRAG_NEEDED, TYPE_NEEDED, UNLOCK_PCT, NAVI_TYPED, TYPED_AFTER, typedVariant, checkTyped,
   emptyProgress, figState, figMode, figMastered, naviProgress, pickQuestions, recordQuestion,
   naviLoad, naviSave, shuffled, questionById,
