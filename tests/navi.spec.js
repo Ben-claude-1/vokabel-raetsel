@@ -41,6 +41,7 @@ async function openNavi(page, errors) {
 test('NaWi: Kachel, Startseite, Herz per Ziehen beschriften', async ({ page }) => {
   const errors = [];
   const writes = await blockWrites(page);
+  await withProgress(page, progress()); // fester, noch gesperrter Stand (nicht Emmas echter)
   await openNavi(page, errors);
   await expect(page.locator('text=Geheime Probe-Klassenarbeit')).toBeVisible();
 
@@ -158,7 +159,7 @@ test('NaWi: freigeschaltete Probe-Klassenarbeit bis zur Note', async ({ page }) 
   await withProgress(page, progress({ test: { unlocked: true, attempts: [] }, bonus: { unlock: 1 } }));
   await openNavi(page, errors);
   await page.locator('button:has-text("Probe-Klassenarbeit freigeschaltet")').click({ force: true }); // pulsiert
-  await page.locator('button:has-text("Arbeit starten")').click();
+  await page.locator('[data-test-start="1"]').click();
   for (let s = 0; s < 9; s++) {
     await expect(page.locator('text=Aufgabe ' + (s + 1) + ' von 9')).toBeVisible();
     // Reihenfolge: alle Begriffe antippen
@@ -177,6 +178,68 @@ test('NaWi: freigeschaltete Probe-Klassenarbeit bis zur Note', async ({ page }) 
     await page.locator('button:has-text("Nächste Aufgabe"), button:has-text("Arbeit abgeben")').first().click();
   }
   await expect(page.locator('text=/^Note [1-6]$/')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('NaWi: Probe-Arbeit 2 (selbst schreiben) komplett richtig = Note 1', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await withProgress(page, progress({ test: { unlocked: true, attempts: [] }, bonus: { unlock: 1 } }));
+  // Inhalte direkt aus dem Quellcode, damit die richtigen Antworten bekannt sind
+  const out = path.join(os.tmpdir(), 'navi-core-test.mjs');
+  require('esbuild').buildSync({ entryPoints: [path.join(__dirname, '../src/core/navi.js')], bundle: true, format: 'esm', outfile: out, logLevel: 'error' });
+  const C = await import('file://' + out + '?t=' + Date.now());
+  const termAns = new Map(C.NAVI_TERMS2.map((t) => [t.d, t.a[0]]));
+  const fixBy = new Map(C.NAVI_FIX.map((f) => [f.s, f]));
+  const whyAll = C.NAVI_WHY.concat(C.NAVI_EXPLAIN);
+
+  await openNavi(page, errors);
+  await page.locator('button:has-text("Probe-Klassenarbeit freigeschaltet")').click({ force: true });
+  await expect(page.locator('text=Arbeit 2 — selbst schreiben & verstehen')).toBeVisible();
+  await page.locator('[data-test-start="2"]').click();
+  for (let s = 0; s < 8; s++) {
+    await expect(page.locator('text=Aufgabe ' + (s + 1) + ' von 8')).toBeVisible();
+    const title = await page.locator('text=/^(Beschrifte|Schreibe|Ergänze|Richtig oder|Warum|Beschreibe)/').first().innerText();
+    if (title.startsWith('Beschrifte')) {
+      const ids = await page.locator('[data-slot]').evaluateAll((els) => els.map((e) => e.getAttribute('data-slot')));
+      const fig = Object.values(FIG).find((f) => f.labels.length === ids.length && f.labels.every((l) => ids.includes(l.id)));
+      const inputs = page.locator('input[placeholder="Begriff eintippen"]');
+      for (let i = 0; i < fig.labels.length; i++) await inputs.nth(i).fill(fig.labels[i].text);
+    } else if (title.startsWith('Schreibe')) {
+      const boxes = page.locator('input[placeholder="Fachbegriff …"]');
+      for (let i = 0; i < 8; i++) {
+        const d = (await boxes.nth(i).locator('xpath=preceding-sibling::div[1]').innerText()).replace(/^\d+\.\s*/, '');
+        await boxes.nth(i).fill(termAns.get(d));
+      }
+    } else if (title.startsWith('Ergänze')) {
+      const titles = await page.locator('div[style*="font-weight: bold"][style*="font-size: 14px"]').allInnerTexts();
+      const texts = titles.map((ti) => C.NAVI_CLOZE2.find((t) => t.title === ti)).filter(Boolean);
+      const answers = texts.flatMap((t) => C.parseCloze2(t.text).filter((p) => typeof p !== 'string').map((p) => p.a[0]));
+      const boxes = page.locator('input:not([placeholder])');
+      await expect(boxes).toHaveCount(answers.length);
+      for (let i = 0; i < answers.length; i++) await boxes.nth(i).fill(answers[i]);
+    } else if (title.startsWith('Richtig oder')) {
+      const rows = page.locator('[data-fix]');
+      for (let i = 0; i < await rows.count(); i++) {
+        const s = (await rows.nth(i).locator('div').first().innerText()).replace(/^„|"$/g, '');
+        const f = fixBy.get(s);
+        await rows.nth(i).locator('button:has-text("' + (f.ok ? 'richtig' : 'falsch') + '")').click();
+        if (!f.ok) await rows.nth(i).locator('input').fill(f.model);
+      }
+    } else {
+      const qs = page.locator('textarea');
+      for (let i = 0; i < await qs.count(); i++) {
+        const q = (await qs.nth(i).locator('xpath=preceding-sibling::div[1]').innerText()).replace(/^\d+\.\s*/, '').replace(/\s*\(\d+ P\.\)$/, '');
+        await qs.nth(i).fill(whyAll.find((w) => w.q === q).model);
+      }
+    }
+    await page.locator('button:has-text("Abgeben ✔"), button:has-text("Prüfen ✔")').first().click();
+    await page.screenshot({ path: '/tmp/navi-a2-' + (s + 1) + '.png', fullPage: true });
+    await expect(page.locator("text=/^(\\d+) von \\1 Punkten$/").last()).toBeVisible();
+    await page.locator('button:has-text("Nächste Aufgabe"), button:has-text("Arbeit abgeben")').first().click();
+  }
+  await expect(page.locator('text=Note 1')).toBeVisible();
+  await page.screenshot({ path: '/tmp/navi-arbeit2.png' });
   expect(errors).toEqual([]);
 });
 

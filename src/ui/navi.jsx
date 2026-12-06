@@ -19,6 +19,7 @@ import {
   TYPE_NEEDED, UNLOCK_PCT, daysUntilTest, emptyProgress, figMode, figState, naviCheck, naviGrade, naviKeywords,
   naviLoad, naviProgress, naviSave, parseDetective, pickQuestions, questionById, recordQuestion, shuffled, typedVariant, checkTyped,
   NAVI_CARDS, cardBox, pickCards, recordCard, NAVI_BREATH_TABLE,
+  NAVI_TERMS2, NAVI_CLOZE2, parseCloze2, NAVI_FIX, NAVI_WHY,
 } from '../core/navi.js';
 import { useEffect, useMemo, useRef, useState } from '../core/react.js';
 import { speakLong, ttsSupported } from '../core/tts.js';
@@ -1053,6 +1054,112 @@ function buildTest(){
   ];
 }
 
+// Probe-Arbeit 2: fast alles selbst schreiben, viele Verständnisfragen, drei Bilder.
+function buildTest2(){
+  var figs = shuffled(['atemwege','atmung','gasaustausch','kreislauf']).slice(0,2);
+  var why = shuffled(NAVI_WHY);
+  var fix = shuffled(NAVI_FIX.filter(function(f){ return !f.ok; })).slice(0,4).concat(shuffled(NAVI_FIX.filter(function(f){ return f.ok; })).slice(0,2));
+  return [
+    {kind:'label', fig:'herz_profi', title:'Beschrifte das Herz — alle Teile selbst eintragen.'},
+    {kind:'label', fig:figs[0], title:'Beschrifte die Abbildung (ohne Wortkasten).'},
+    {kind:'label', fig:figs[1], title:'Beschrifte die Abbildung (ohne Wortkasten).'},
+    {kind:'terms', items:shuffled(NAVI_TERMS2).slice(0,8), title:'Schreibe den passenden Fachbegriff auf.'},
+    {kind:'cloze2', items:shuffled(NAVI_CLOZE2).slice(0,2), title:'Ergänze die Lückentexte selbst.'},
+    {kind:'fix', items:shuffled(fix), title:'Richtig oder falsch? Verbessere die falschen Aussagen.'},
+    {kind:'explain', items:why.slice(0,3), title:'Warum ist das so? Erkläre in ganzen Sätzen.'},
+    {kind:'explain', items:shuffled(NAVI_EXPLAIN).slice(0,1).concat(why.slice(3,4)), title:'Beschreibe und erkläre.'},
+  ];
+}
+
+function TypeBox({ value, onChange, state, disabled, width, placeholder }){
+  return <input value={value||''} disabled={disabled} placeholder={placeholder||undefined} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+    onChange={function(e){ onChange(e.target.value); }}
+    style={{width:width||'100%', boxSizing:'border-box', padding:'7px 8px', borderRadius:8, fontSize:15, border:'2px solid '+(state==null?G200:state?GR:RE), background:state==null?'white':state?'#f0fdf4':'#fef2f2'}}/>;
+}
+
+function TestTerms({ sec, onScore }){
+  var [val, setVal] = useState({});
+  var [res, setRes] = useState(null);
+  function check(){
+    var r = sec.items.map(function(it, k){ return !!naviCheck(val[k]||'', it.a); });
+    setRes(r); onScore(r.filter(Boolean).length, r.length);
+  }
+  return <div>
+    {sec.items.map(function(it, k){
+      var ok = res ? res[k] : null;
+      return <div key={k} style={{marginBottom:10}}>
+        <div style={{fontSize:13.5, marginBottom:4}}>{k+1}. {it.d}</div>
+        <TypeBox value={val[k]} disabled={!!res} state={ok} placeholder="Fachbegriff …" onChange={function(v){ var n=Object.assign({},val); n[k]=v; setVal(n); }}/>
+        {res&&!ok&&<div style={{fontSize:12, color:'#166534'}}>Richtig: {it.a[0]}</div>}
+      </div>;
+    })}
+    {!res&&<button onClick={check} style={BtnStyle(C1,'white',{width:'100%', padding:'11px'})}>Abgeben ✔</button>}
+  </div>;
+}
+
+function TestCloze2({ sec, onScore }){
+  var texts = useMemo(function(){ return sec.items.map(function(t){ return parseCloze2(t.text); }); }, []);
+  var [val, setVal] = useState({});
+  var [res, setRes] = useState(null);
+  function check(){
+    var r = {}, n = 0, m = 0;
+    texts.forEach(function(parts, ti){ parts.forEach(function(pt, pi){ if(typeof pt==='string') return; var key=ti+'-'+pi; r[key] = !!naviCheck(val[key]||'', pt.a); m++; if(r[key]) n++; }); });
+    setRes(r); onScore(n, m);
+  }
+  return <div>
+    {texts.map(function(parts, ti){
+      return <div key={ti} style={{marginBottom:14, padding:10, borderRadius:10, background:G100}}>
+        <div style={{fontWeight:'bold', fontSize:14, color:C2, marginBottom:6}}>{sec.items[ti].title}</div>
+        <div style={{fontSize:14.5, lineHeight:2.1, color:G900}}>{parts.map(function(pt, pi){
+          if(typeof pt==='string') return <span key={pi}>{pt}</span>;
+          var key = ti+'-'+pi, ok = res ? res[key] : null;
+          var w = Math.max(90, Math.min(210, pt.a[0].length*10+20));
+          return <span key={pi} style={{display:'inline-block', verticalAlign:'middle', margin:'0 2px'}}>
+            <TypeBox value={val[key]} disabled={!!res} state={ok} width={w} onChange={function(v){ var n=Object.assign({},val); n[key]=v; setVal(n); }}/>
+            {res&&!ok&&<span style={{fontSize:12, color:'#166534', fontWeight:'bold'}}> {pt.a[0]}</span>}
+          </span>;
+        })}</div>
+      </div>;
+    })}
+    {!res&&<button onClick={check} style={BtnStyle(C1,'white',{width:'100%', padding:'11px'})}>Abgeben ✔</button>}
+  </div>;
+}
+
+function TestFix({ sec, onScore }){
+  var [tf, setTf] = useState({});
+  var [txt, setTxt] = useState({});
+  var [res, setRes] = useState(null);
+  var all = sec.items.every(function(_, k){ return tf[k]!=null; });
+  function check(){
+    var n = 0, m = 0, r = sec.items.map(function(it, k){
+      m += it.ok ? 1 : 2;
+      var tfOk = tf[k]===it.ok, fixOk = false;
+      if(tfOk) n++;
+      if(!it.ok && tfOk){ fixOk = naviKeywords(txt[k]||'', it.fix).count>0; if(fixOk) n++; }
+      return {tf:tfOk, fix:fixOk};
+    });
+    setRes(r); onScore(n, m);
+  }
+  return <div>
+    <div style={{fontSize:12, color:G500, marginBottom:8}}>Falsche Aussagen bringen 2 Punkte: einen fürs Erkennen, einen für die Verbesserung.</div>
+    {sec.items.map(function(it, k){
+      var r = res && res[k];
+      return <div key={k} data-fix={k} style={{marginBottom:10, padding:9, borderRadius:10, background:!r?G100:(r.tf&&(it.ok||r.fix))?'#f0fdf4':'#fef2f2'}}>
+        <div style={{fontSize:14, marginBottom:6}}>„{it.s}"</div>
+        <div style={{display:'flex', gap:6}}>{[[true,'✔ richtig'],[false,'✘ falsch']].map(function(o){
+          var on = tf[k]===o[0];
+          return <button key={String(o[0])} disabled={!!res} onClick={function(){ var n=Object.assign({},tf); n[k]=o[0]; setTf(n); }} style={{flex:1, padding:'8px', borderRadius:8, fontSize:13, fontWeight:'bold',
+            border:'2px solid '+(on?C1:G200), background:on?CL:'white'}}>{o[1]}</button>; })}</div>
+        {tf[k]===false&&<div style={{marginTop:6}}>
+          <TypeBox value={txt[k]} disabled={!!res} placeholder="So ist es richtig: …" state={r&&!it.ok&&r.tf ? r.fix : null} onChange={function(v){ var n=Object.assign({},txt); n[k]=v; setTxt(n); }}/>
+        </div>}
+        {res&&<div style={{fontSize:12, color:G700, marginTop:5}}><b>{it.ok?'Stimmt.':'Falsch.'}</b> {it.model}</div>}
+      </div>;
+    })}
+    {!res&&<button disabled={!all} onClick={check} style={BtnStyle(C1,'white',{width:'100%', padding:'11px', opacity:all?1:0.5})}>Abgeben ✔</button>}
+  </div>;
+}
+
 function Sel({ value, opts, onChange, disabled, state }){
   return <select value={value==null?'':value} disabled={disabled} onChange={function(e){ onChange(e.target.value===''?null:+e.target.value); }}
     style={{width:'100%', padding:'9px 8px', borderRadius:8, fontSize:14, border:'2px solid '+(state==null?G200:state?GR:RE), background:state==null?'white':state?'#f0fdf4':'#fef2f2', color:G900}}>
@@ -1226,6 +1333,7 @@ function TestScreen({ p, update, award, go }){
   var [si, setSi] = useState(0);
   var [scores, setScores] = useState([]);
   var [cur, setCur] = useState(null);
+  var [ver, setVer] = useState(1);
   var topRef = useRef(null);
   var claimedRef = useRef(false);
 
@@ -1259,15 +1367,22 @@ function TestScreen({ p, update, award, go }){
       <div style={card({textAlign:'center', background:'linear-gradient(135deg,#fde68a,#fbbf24)', border:'none'})}>
         <div style={{fontSize:56}}>🏆</div>
         <div style={{fontWeight:900, fontSize:19, color:'#78350f'}}>Probe-Klassenarbeit</div>
-        <div style={{fontSize:13, color:'#78350f', margin:'6px 0'}}>9 Aufgaben wie in der echten Arbeit: beschriften ohne Wortkasten, zuordnen, Tabelle, Lückentext und Erklärungen. Am Ende gibt es eine Note.</div>
-        <div style={{fontSize:12, color:'#92400e'}}>Nimm dir ca. 20–30 Minuten Zeit. Jedes Mal kommen andere Aufgaben dran.</div>
+        <div style={{fontSize:13, color:'#78350f', margin:'6px 0'}}>Zwei Arbeiten zur Wahl. Am Ende gibt es jeweils eine Note. Jedes Mal kommen andere Aufgaben dran.</div>
       </div>
-      {attempts.length>0&&<div style={card()}>
-        <div style={{fontWeight:'bold', fontSize:13, color:G600, marginBottom:6}}>Deine bisherigen Versuche</div>
-        {attempts.slice(-5).reverse().map(function(a, i){ return <div key={i} style={{display:'flex', justifyContent:'space-between', fontSize:13, padding:'3px 0'}}>
-          <span>{a.date.split('-').reverse().join('.')}</span><span>{Math.round(a.pct*100)} %</span><b>Note {a.grade}</b></div>; })}
-      </div>}
-      <button onClick={function(){ setSecs(buildTest()); setSi(0); setScores([]); setCur(null); setPhase('run'); }} style={BtnStyle(C1,'white',{width:'100%', padding:'15px', fontSize:17})}>Arbeit starten 📝</button>
+      {[
+        {v:1, icon:'📝', name:'Arbeit 1 — gemischt', txt:'9 Aufgaben: 2 Bilder beschriften, zuordnen, Tabelle, Lückentext, Erklärungen. Ca. 20–30 Minuten.', build:buildTest},
+        {v:2, icon:'✍️', name:'Arbeit 2 — selbst schreiben & verstehen', txt:'8 Aufgaben: 3 Bilder beschriften, Fachbegriffe und Lückentexte selbst eintippen, Fehler verbessern, 5 Warum-Fragen. Ca. 30–40 Minuten.', build:buildTest2},
+      ].map(function(t){
+        var mine = attempts.filter(function(a){ return (a.v||1)===t.v; });
+        return <div key={t.v} style={card({borderLeft:'5px solid '+(t.v===2?'#7c3aed':C1)})}>
+          <div style={{fontWeight:'bold', fontSize:15, color:C2}}>{t.icon} {t.name}</div>
+          <div style={{fontSize:12.5, color:G600, margin:'4px 0 8px'}}>{t.txt}</div>
+          {mine.length>0&&<div style={{marginBottom:8}}>{mine.slice(-3).reverse().map(function(a, i){ return <div key={i} style={{display:'flex', justifyContent:'space-between', fontSize:12.5, padding:'2px 0', color:G700}}>
+            <span>{a.date.split('-').reverse().join('.')}</span><span>{Math.round(a.pct*100)} %</span><b>Note {a.grade}</b></div>; })}</div>}
+          <button data-test-start={t.v} onClick={function(){ setVer(t.v); setSecs(t.build()); setSi(0); setScores([]); setCur(null); setPhase('run'); }}
+            style={BtnStyle(t.v===2?'#7c3aed':C1,'white',{width:'100%', padding:'13px', fontSize:15.5})}>{t.v===2?'Arbeit 2 starten ✍️':'Arbeit 1 starten 📝'}</button>
+        </div>;
+      })}
     </div>;
   }
 
@@ -1283,6 +1398,9 @@ function TestScreen({ p, update, award, go }){
     if(sec.kind==='breath') body = <TestBreath key={si} sec={sec} onScore={onScore}/>;
     if(sec.kind==='blood') body = <TestBlood key={si} onScore={onScore}/>;
     if(sec.kind==='explain') body = <TestExplain key={si} sec={sec} onScore={onScore}/>;
+    if(sec.kind==='terms') body = <TestTerms key={si} sec={sec} onScore={onScore}/>;
+    if(sec.kind==='cloze2') body = <TestCloze2 key={si} sec={sec} onScore={onScore}/>;
+    if(sec.kind==='fix') body = <TestFix key={si} sec={sec} onScore={onScore}/>;
     return <div ref={topRef}>
       <div style={{display:'flex', gap:3, marginBottom:8}}>{secs.map(function(_, k){ return <div key={k} style={{flex:1, height:5, borderRadius:3, background:k<si?GR:k===si?C1:G200}}/>; })}</div>
       <div style={{fontSize:11, color:G400}}>Aufgabe {si+1} von {secs.length}</div>
@@ -1296,9 +1414,9 @@ function TestScreen({ p, update, award, go }){
           if(si+1<secs.length){ setSi(si+1); return; }
           var tot = ns.reduce(function(a,x){ return a+x.s; }, 0), max = ns.reduce(function(a,x){ return a+x.m; }, 0);
           var pct = max ? tot/max : 0, grade = naviGrade(pct);
-          var first = !attempts.length;
+          var first = !attempts.some(function(a){ return (a.v||1)===ver; });
           award((first?50:0) + Math.round(pct*30));
-          update(function(pp){ var t = Object.assign({unlocked:true, attempts:[]}, pp.test); t.attempts = (t.attempts||[]).concat([{date:today(), pct:pct, grade:grade, ts:Date.now()}]).slice(-20); return Object.assign({}, pp, {test:t}); });
+          update(function(pp){ var t = Object.assign({unlocked:true, attempts:[]}, pp.test); t.attempts = (t.attempts||[]).concat([{date:today(), pct:pct, grade:grade, ts:Date.now(), v:ver}]).slice(-20); return Object.assign({}, pp, {test:t}); });
           setPhase('result');
         }} style={BtnStyle(C1,'white',{width:'100%', padding:'12px', fontSize:15, marginTop:8})}>{si+1<secs.length?'Nächste Aufgabe ▶':'Arbeit abgeben 🏁'}</button>
       </div>}

@@ -397,6 +397,112 @@ var NAVI_BLOOD = [
   {term:'Blutplättchen', share:'zusammen ≈ 3 %', task:'Blutgerinnung, verschließen Wunden'},
 ];
 
+// ─── Probe-Arbeit 2: selbst schreiben & verstehen ────────────────────────────
+// Fachbegriff zur Beschreibung selbst eintippen.
+var NAVI_TERMS2 = [
+  {d:'Großer Muskel unter der Lunge, arbeitet bei der Bauchatmung', a:['Zwerchfell']},
+  {d:'Muskeln, die bei der Brustatmung die Rippen anheben', a:['Zwischenrippenmuskeln','Zwischenrippenmuskulatur','Zwischenrippenmuskel']},
+  {d:'Fachbegriff für die Lungenbläschen', a:['Alveolen','Alveole']},
+  {d:'Feinste Verästelungen der Bronchien', a:['Bronchiolen','Bronchiole']},
+  {d:'Haarfeine Blutgefäße mit hauchdünner Wand', a:['Kapillaren','Kapillare','Haargefäße']},
+  {d:'Roter Blutfarbstoff, enthält Eisen und bindet Sauerstoff', a:['Hämoglobin','Haemoglobin']},
+  {d:'„Kraftwerke der Zelle", hier läuft die Zellatmung', a:['Mitochondrien','Mitochondrium']},
+  {d:'Wand zwischen rechter und linker Herzhälfte', a:['Herzscheidewand','Scheidewand','Septum']},
+  {d:'Herzklappen zwischen Vorhof und Kammer', a:['Segelklappen','Segelklappe']},
+  {d:'Herzklappen am Ausgang der Kammern (zu Lungenarterie und Aorta)', a:['Taschenklappen','Taschenklappe']},
+  {d:'Hauptschlagader, kommt aus der linken Kammer', a:['Aorta','Hauptschlagader','Körperschlagader']},
+  {d:'Blutgefäße, die das Blut VOM Herzen WEG führen', a:['Arterien','Arterie','Schlagadern']},
+  {d:'Blutgefäße, die das Blut ZUM Herzen HIN führen', a:['Venen','Vene']},
+  {d:'Flüssiger Teil des Blutes (ca. 55 %)', a:['Blutplasma','Plasma']},
+  {d:'Blutbestandteile, die Wunden verschließen', a:['Blutplättchen','Thrombozyten']},
+  {d:'Blutzellen, die Krankheitserreger unschädlich machen', a:['weiße Blutzellen','weiße Blutkörperchen','Leukozyten']},
+  {d:'Fachbegriff für die roten Blutzellen', a:['Erythrozyten','Erythrozyt']},
+  {d:'Energieträger der Zelle (3 Buchstaben)', a:['ATP']},
+  {d:'Zucker, der bei der Zellatmung „verbrannt" wird', a:['Glukose','Glucose','Traubenzucker']},
+  {d:'Kreislauf: rechte Herzhälfte → Lunge → linke Herzhälfte', a:['Lungenkreislauf','kleiner Kreislauf','kleiner Blutkreislauf']},
+  {d:'Kreislauf: linke Herzhälfte → ganzer Körper → rechte Herzhälfte', a:['Körperkreislauf','großer Kreislauf','großer Blutkreislauf']},
+  {d:'Gas, das rund 78 % der Luft ausmacht', a:['Stickstoff']},
+];
+
+// Lückentexte zum selbst Eintippen: [[Antwort|Alternative|…]].
+var NAVI_CLOZE2 = [
+  {title:'Der Weg des Blutes', text:'Das sauerstoffarme Blut kommt über die [[Hohlvene|Hohlvenen|obere Hohlvene|untere Hohlvene]] in den rechten [[Vorhof]]. Durch die [[Segelklappe]] gelangt es in die rechte [[Kammer]]. Diese pumpt es durch die [[Lungenarterie]] zur Lunge. Dort nimmt es [[Sauerstoff|O2]] auf und gibt [[Kohlenstoffdioxid|Kohlendioxid|CO2]] ab. Über die [[Lungenvene|Lungenvenen]] fließt es in den [[linken|links|linke]] Vorhof. Die linke Kammer pumpt es durch die [[Aorta|Hauptschlagader]] in den Körper.'},
+  {title:'Ein- und Ausatmen', text:'Beim Einatmen zieht sich das [[Zwerchfell]] zusammen und senkt sich. Gleichzeitig heben die [[Zwischenrippenmuskeln|Zwischenrippenmuskulatur]] die Rippen an. Der Brustraum wird größer, in der Lunge entsteht [[Unterdruck]] und Luft strömt ein. Beim Ausatmen wird der Brustraum kleiner, es entsteht [[Überdruck]]. Die Lunge selbst hat keine [[Muskeln|Muskel|Muskulatur]].'},
+  {title:'Von der Nase ins Blut', text:'Die Luft strömt durch Nase und Rachen in die [[Luftröhre]]. Diese teilt sich in zwei [[Bronchien]], die sich immer feiner zu [[Bronchiolen]] verzweigen. An ihren Enden sitzen die [[Lungenbläschen|Alveolen]]. Sie sind von einem Netz aus [[Kapillaren|Haargefäßen]] umgeben. Hier wandert Sauerstoff ins Blut und wird von den [[roten Blutzellen|Erythrozyten|roten Blutkörperchen]] mit ihrem [[Hämoglobin]] transportiert.'},
+  {title:'Gefäße und Zellen', text:'[[Arterien]] führen das Blut vom Herzen weg. Sie haben eine dicke, [[elastische|elastisch]] Wand. [[Venen]] führen das Blut zum Herzen hin und haben [[Venenklappen|Klappen]]. Der Stoffaustausch mit den Zellen findet in den [[Kapillaren]] statt. In den Zellen gewinnen die [[Mitochondrien]] durch Zellatmung Energie. Dabei entsteht das Abgas [[Kohlenstoffdioxid|Kohlendioxid|CO2]].'},
+];
+// Zerlegt einen Lückentext in Stücke: String oder {a:[…]}.
+function parseCloze2(text){
+  var out=[], re=/\[\[([^\]]+)\]\]/g, last=0, m;
+  while((m=re.exec(text))){
+    if(m.index>last) out.push(text.slice(last, m.index));
+    out.push({a:m[1].split('|')});
+    last=re.lastIndex;
+  }
+  if(last<text.length) out.push(text.slice(last));
+  return out;
+}
+
+// Richtig oder falsch? Bei „falsch" muss die Aussage verbessert werden
+// (fix = Stichwort-Gruppen, eine davon muss in der Verbesserung vorkommen).
+var NAVI_FIX = [
+  {s:'Die Lunge hat eigene Muskeln, mit denen sie sich aufpumpt.', ok:false, fix:[['zwerchfell','zwischenrippen','keine muskel','keine eigenen','ohne muskel']], model:'Die Lunge hat KEINE Muskeln. Zwerchfell und Zwischenrippenmuskeln vergrößern den Brustraum.'},
+  {s:'Arterien führen das Blut zum Herzen hin.', ok:false, fix:[['weg','vom herzen','fort']], model:'Arterien führen das Blut vom Herzen WEG.'},
+  {s:'Die rechte Herzhälfte pumpt sauerstoffreiches Blut.', ok:false, fix:[['sauerstoffarm','wenig sauerstoff','linke']], model:'Die rechte Herzhälfte pumpt sauerstoffARMES Blut (die linke das sauerstoffreiche).'},
+  {s:'Beim Einatmen entsteht in der Lunge Überdruck.', ok:false, fix:[['unterdruck']], model:'Beim Einatmen entsteht Unterdruck — darum strömt Luft hinein.'},
+  {s:'Rote Blutzellen haben einen großen Zellkern.', ok:false, fix:[['kein','ohne','weisse']], model:'Rote Blutzellen haben KEINEN Zellkern (weiße Blutzellen haben einen).'},
+  {s:'Segelklappen liegen zwischen Kammer und Aorta.', ok:false, fix:[['vorhof','taschenklappe']], model:'Segelklappen liegen zwischen Vorhof und Kammer. Zwischen Kammer und Aorta liegt die Taschenklappe.'},
+  {s:'Blutplättchen transportieren den Sauerstoff.', ok:false, fix:[['rote','erythro','wunde','gerinnung','verschliess']], model:'Den Sauerstoff transportieren die roten Blutzellen. Blutplättchen verschließen Wunden.'},
+  {s:'Bei der Brustatmung arbeitet vor allem das Zwerchfell.', ok:false, fix:[['zwischenrippen','bauchatmung']], model:'Bei der Brustatmung arbeiten die Zwischenrippenmuskeln. Das Zwerchfell arbeitet bei der Bauchatmung.'},
+  {s:'Die Luft besteht zum größten Teil aus Sauerstoff.', ok:false, fix:[['stickstoff']], model:'Der größte Teil der Luft (rund 78 %) ist Stickstoff. Sauerstoff sind nur rund 21 %.'},
+  {s:'Die Lungenvene führt sauerstoffarmes Blut.', ok:false, fix:[['sauerstoffreich','viel sauerstoff']], model:'Die Lungenvene führt sauerstoffREICHES Blut von der Lunge zum Herzen.'},
+  {s:'Die Zellatmung findet in den Mitochondrien statt.', ok:true, model:'Richtig — Mitochondrien sind die Kraftwerke der Zelle.'},
+  {s:'In den Kapillaren findet der Stoffaustausch mit den Zellen statt.', ok:true, model:'Richtig — ihre Wand ist hauchdünn.'},
+  {s:'Ausgeatmete Luft enthält rund 4 % Kohlenstoffdioxid.', ok:true, model:'Richtig — 100-mal so viel wie die Frischluft (0,04 %).'},
+  {s:'Venen haben Klappen, damit das Blut nicht zurückfließt.', ok:true, model:'Richtig — die Venenklappen wirken wie Ventile.'},
+  {s:'Die Lungenarterie führt das Blut vom Herzen zur Lunge.', ok:true, model:'Richtig — darum heißt sie Arterie, obwohl das Blut sauerstoffarm ist.'},
+];
+
+// Verständnisfragen „Warum …?" (Stichwort-Gruppen wie bei NAVI_EXPLAIN).
+var NAVI_WHY = [
+  {id:'x1', q:'Warum ist es günstig, dass die Lunge aus rund 300 Millionen winzigen Lungenbläschen besteht — und nicht aus einem großen Sack?',
+   groups:[['oberflaeche','flaeche','100','tennisplatz'],['gasaustausch','austausch','sauerstoff']],
+   model:'Viele kleine Bläschen haben zusammen eine riesige Oberfläche (rund 100 m²). Je größer die Fläche, desto mehr Sauerstoff und Kohlenstoffdioxid können gleichzeitig ausgetauscht werden.'},
+  {id:'x2', q:'Warum ist die Wand der linken Herzkammer dicker und kräftiger als die der rechten?',
+   groups:[['koerper','koerperkreislauf','ganzen'],['kraft','druck','stark','weit','lang','gross']],
+   model:'Die linke Kammer pumpt das Blut durch den ganzen Körper (Körperkreislauf) — bis in Kopf und Zehen. Dafür braucht sie viel mehr Kraft als die rechte, die nur bis zur nahen Lunge pumpt.'},
+  {id:'x3', q:'Warum ist es besser, durch die Nase zu atmen als durch den Mund?',
+   groups:[['feucht'],['waerm','warm'],['rein','staub','filter','sauber','schleim','haerchen']],
+   model:'In der Nase wird die Luft angefeuchtet, erwärmt und gereinigt (Härchen und Schleim halten Staub fest). So kommt sie schonender in der Lunge an.'},
+  {id:'x4', q:'Warum haben vor allem die Venen in den Beinen Klappen?',
+   groups:[['zurueck','sack','rutsch','nach unten','runter'],['herz','oben','bergauf','hoch']],
+   model:'Das Blut muss aus den Beinen bergauf zum Herzen fließen. Die Venenklappen wirken wie Ventile oder Treppenstufen: Sie verhindern, dass das Blut nach unten zurücksackt.'},
+  {id:'x5', q:'Warum ist man bei Eisenmangel oft müde, schlapp und blass?',
+   groups:[['haemoglobin','blutfarbstoff'],['sauerstoff'],['energie','zellatmung','schlapp','muede']],
+   model:'Eisen steckt im Hämoglobin. Fehlt Eisen, gibt es weniger Hämoglobin, das Blut transportiert weniger Sauerstoff, die Zellatmung liefert weniger Energie. Blass wird man, weil roter Farbstoff fehlt.'},
+  {id:'x6', q:'Warum funktioniert Mund-zu-Mund-Beatmung, obwohl man ausgeatmete Luft weitergibt?',
+   groups:[['sauerstoff'],['16','noch','genug','nicht alles','rest']],
+   model:'Ausgeatmete Luft enthält noch rund 16 % Sauerstoff — der Körper nimmt nur einen Teil heraus. Das reicht, um einen anderen Menschen zu beatmen.'},
+  {id:'x7', q:'Warum dürfen sich im Herzen sauerstoffreiches und sauerstoffarmes Blut nicht mischen?',
+   groups:[['scheidewand','septum','getrennt','trennt'],['weniger','zu wenig','nicht genug'],['koerper','zellen','organe','muskel']],
+   model:'Würde sich das Blut mischen, käme weniger Sauerstoff im Körper an — die Zellen bekämen zu wenig. Deshalb trennt die Herzscheidewand die beiden Herzhälften.'},
+  {id:'x8', q:'Warum wird dir beim Sport warm?',
+   groups:[['zellatmung','mitochondri','verbrenn'],['energie','atp'],['waerme']],
+   model:'Die Muskeln brauchen beim Sport viel Energie und betreiben mehr Zellatmung. Dabei wird nicht nur Energie (ATP) frei, sondern auch Wärme.'},
+  {id:'x9', q:'Erkläre, warum Atmung (Lunge) und Zellatmung (Zellen) zusammengehören.',
+   groups:[['sauerstoff'],['zelle','mitochondri'],['kohlenstoffdioxid','co2'],['ausgeatmet','ausatmen','lunge','blut']],
+   model:'Die Lunge nimmt Sauerstoff auf, das Blut bringt ihn zu den Zellen. Dort wird in den Mitochondrien Glukose mit Sauerstoff zu Energie umgewandelt. Das entstandene Kohlenstoffdioxid bringt das Blut zur Lunge, wo es ausgeatmet wird.'},
+  {id:'x10', q:'Du schneidest dich in den Finger. Erkläre, wie sich die Wunde wieder verschließt.',
+   groups:[['blutplaettchen','thrombozyt'],['fibrin','netz','verkleb','klump','klebe'],['schorf','pfropf','verschliess','gerinn']],
+   model:'Die Blutplättchen verkleben an der Wunde. Es bilden sich Fibrinfäden, ein Netz, in dem sich Blutzellen verfangen. Dieser Pfropf verschließt die Wunde und trocknet zu Schorf.'},
+  {id:'x11', q:'Die Lunge hat keine Muskeln. Wie kommt die Luft trotzdem hinein?',
+   groups:[['zwerchfell','zwischenrippen'],['groesser','weiter','dehnt','ausdehn'],['unterdruck']],
+   model:'Zwerchfell und Zwischenrippenmuskeln vergrößern den Brustraum. Die Lunge dehnt sich mit aus, es entsteht Unterdruck, und Luft strömt hinein.'},
+  {id:'x12', q:'Vergleiche Arterien und Venen: Fließrichtung und Wand.',
+   groups:[['weg'],['hin','zum herzen'],['dick','elastisch'],['klappe','duenn']],
+   model:'Arterien führen das Blut vom Herzen weg und haben eine dicke, elastische Wand. Venen führen es zum Herzen hin, ihre Wand ist dünner und sie haben Venenklappen.'},
+];
+
 // Notenschlüssel (wie im Englisch-Test).
 function naviGrade(pct){
   if(pct>=0.95) return 1; if(pct>=0.85) return 2; if(pct>=0.70) return 3;
@@ -675,6 +781,7 @@ export {
   NAVI_TOPICS, NAVI_QUESTIONS, NAVI_STATIONS, NAVI_TIPS,
   NAVI_RACE, NAVI_RACE_SHORT, NAVI_MEMORY, NAVI_DETECTIVE, parseDetective,
   NAVI_EXPLAIN, NAVI_MATCH, NAVI_TABLE, NAVI_CLOZE, NAVI_BREATH_SORT, NAVI_BLOOD, naviGrade,
+  NAVI_TERMS2, NAVI_CLOZE2, parseCloze2, NAVI_FIX, NAVI_WHY,
   NAVI_FIGURES, DRAG_NEEDED, TYPE_NEEDED, UNLOCK_PCT, NAVI_TYPED, TYPED_AFTER, typedVariant, checkTyped,
   emptyProgress, figState, figMode, figMastered, naviProgress, pickQuestions, recordQuestion,
   naviLoad, naviSave, shuffled, questionById,
