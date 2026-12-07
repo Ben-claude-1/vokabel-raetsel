@@ -479,7 +479,8 @@ function gProgress(p){
   var know = qk*0.6 + ck*0.4;
   var pct = Math.round(st*40 + gm*20 + know*40);
   return {pct:pct, story:Math.round(st*100), games:Math.round(gm*100), knowledge:Math.round(know*100),
-    unlocked: !!(p.test && p.test.unlocked) || pct>=UNLOCK_PCT};
+    unlocked: true, // Probe-Arbeit seit 07.12.2026 immer offen; die 100 Bonuspunkte gibt es weiter erst ab UNLOCK_PCT
+          reached: !!(p.test && p.test.unlocked) || pct>=UNLOCK_PCT};
 }
 function pickQuestions(p, n, topic){
   var pool = G_QUESTIONS.filter(function(q){ return (!topic || q.topic===topic); });

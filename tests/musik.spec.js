@@ -52,7 +52,7 @@ test('Musik: Hub, Startseite, Station 1 komplett', async ({ page }) => {
   await blockWrites(page);
   await openMusik(page, errors);
   await expect(page.locator('text=Musik-Arbeit: Termin folgt')).toBeVisible();
-  await expect(page.locator('[data-chest="locked"]')).toBeVisible();
+  await expect(page.locator('text=Probe-Klassenarbeit freigeschaltet')).toBeVisible();
 
   await page.locator('[data-tile="story"]').click();
   await page.locator('[data-station="1"]').click();

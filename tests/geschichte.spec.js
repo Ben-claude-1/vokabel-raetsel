@@ -50,7 +50,7 @@ test('Geschichte: Hub, Startseite, Station 1 komplett', async ({ page }) => {
   await blockWrites(page);
   await openGeschichte(page, errors);
   await expect(page.locator('text=1. Lernkontrolle Geschichte: Termin folgt')).toBeVisible();
-  await expect(page.locator('[data-chest="locked"]')).toBeVisible();
+  await expect(page.locator('text=Probe-Klassenarbeit freigeschaltet')).toBeVisible();
   await page.screenshot({ path: '/tmp/geschichte-home.png' });
   await page.locator('[data-tile="story"]').click();
   await page.locator('[data-station="1"]').click();

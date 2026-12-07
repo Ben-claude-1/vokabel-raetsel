@@ -43,7 +43,7 @@ test('NaWi: Kachel, Startseite, Herz per Ziehen beschriften', async ({ page }) =
   const writes = await blockWrites(page);
   await withProgress(page, progress()); // fester, noch gesperrter Stand (nicht Emmas echter)
   await openNavi(page, errors);
-  await expect(page.locator('text=Geheime Probe-Klassenarbeit')).toBeVisible();
+  await expect(page.locator('text=Probe-Klassenarbeit freigeschaltet')).toBeVisible();
 
   await page.locator('button:has-text("Beschriften-Labor")').click();
   await page.locator('button:has-text("Das Herz")').first().click();

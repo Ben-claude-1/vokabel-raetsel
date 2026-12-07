@@ -436,7 +436,7 @@ function TreasureChest({ prog, onOpen }){
       <span style={{fontSize:44}}>🎁</span>
       <div style={{flex:1}}>
         <div style={{fontWeight:900, fontSize:17, color:'#78350f'}}>Probe-Klassenarbeit freigeschaltet!</div>
-        <div style={{fontSize:12.5, color:'#78350f'}}>Teste dich wie in der echten Arbeit — mit Note.</div>
+        <div style={{fontSize:12.5, color:'#78350f'}}>Teste dich wie in der echten Arbeit — mit Note.{!prog.reached && <span> Ab {UNLOCK_PCT} % Lernfortschritt gibt es 100 Bonuspunkte.</span>}</div>
       </div>
       <span style={{fontSize:22, color:'#78350f'}}>›</span>
     </button>;
@@ -1273,11 +1273,11 @@ function TestScreen({ p, update, award, go }){
   var [cur, setCur] = useState(null);
   var topRef = useRef(null), claimedRef = useRef(false);
   useEffect(function(){
-    if(prog.unlocked && !(p.bonus&&p.bonus.unlock) && !claimedRef.current){
+    if(prog.reached && !(p.bonus&&p.bonus.unlock) && !claimedRef.current){
       claimedRef.current = true; award(100);
       update(function(pp){ return Object.assign({}, pp, {bonus:Object.assign({}, pp.bonus, {unlock:Date.now()}), test:Object.assign({}, pp.test, {unlocked:true})}); });
     }
-  }, [prog.unlocked]);
+  }, [prog.reached]);
   useEffect(function(){ if(topRef.current) topRef.current.scrollIntoView({block:'start'}); }, [si, phase]);
 
   if(!prog.unlocked){
