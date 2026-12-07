@@ -6,7 +6,7 @@
 // Kachel; die Oberfläche (ui/advent.jsx) wird erst beim Öffnen geladen.
 import { sbGet } from './api.js';
 import { HW_POST, SB_URL } from './config.js';
-import { naviAllowed } from './navi-meta.js';
+import { idHash } from './navi-meta.js';
 
 var ADVENT_YEAR = 2026;
 
@@ -49,8 +49,12 @@ function adventToday(now){
   if(d.getFullYear()===ADVENT_YEAR+1 && d.getMonth()===0 && d.getDate()<=6) return 24;
   return 0;
 }
-// Der Kalender ist für Emma (gleiche Freigabe wie die Klassenarbeiten).
-function adventAllowed(player){ return naviAllowed(player); }
+// Der Kalender ist nur für Emma (und Bens Testkonto, Admins) — eigene Liste, nicht die der Klassenarbeiten.
+var ADVENT_PLAYERS = ['1vrfmx4', 'yj0crp'];
+function adventAllowed(player){
+  if(!player) return false;
+  return !!player.is_admin || ADVENT_PLAYERS.indexOf(idHash(String(player.id))) >= 0;
+}
 function adventActive(player, now){ return adventAllowed(player) && adventToday(now) > 0; }
 
 // Stand: settings-Zeile `advent_<Jahr>_<Spieler>` = {opened:{"6":Zeitstempel}}.
