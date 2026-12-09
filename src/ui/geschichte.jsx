@@ -18,6 +18,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from '../core/react.js';
 import { speakLong, ttsSupported } from '../core/tts.js';
 import { BtnStyle, G100, G200, G400, G500, G600, G700, G900, GR, RE } from '../core/theme.js';
+import { DreiGame, VergleichScreen } from './geschichte-vergleich.jsx';
 
 var C1 = '#b45309', C2 = '#78350f', CL = '#fffbeb', CB = '#fcd34d', GOLD = '#f59e0b';
 var GAME_CAP_PER_DAY = 3;
@@ -242,9 +243,10 @@ function GeschichteHome({ p, go }){
     </button>
     {[
       {id:'story', icon:'📖', title:'Zeitreise mit Funke', sub:'Die Geschichte der Frühzeit · '+stDone+'/'+G_STATIONS.length+' Stationen', bar:prog.story},
+      {id:'vergleich', icon:'⚖️', title:'Drei Zeiten im Vergleich', sub:'Kleiner Film · Übersicht · Zuordnen-Spiel'},
       {id:'cards', icon:'🗂️', title:'Lernkarten', sub:'Karte umdrehen · '+G_CARDS.filter(function(c){ return cardBox(p,c.id)>=2; }).length+'/'+G_CARDS.length+' sicher'},
       {id:'quiz', icon:'🧠', title:'Wissens-Check', sub:'10 Fragen — deine schwächsten zuerst', bar:prog.knowledge},
-      {id:'games', icon:'🎮', title:'Spiele', sub:'Sortieren, Lückentext, Memory, Blitz, Zeitstrahl', bar:prog.games},
+      {id:'games', icon:'🎮', title:'Spiele', sub:'Sortieren, Zuordnen, Lückentext, Memory, Blitz, Zeitstrahl', bar:prog.games},
       {id:'tips', icon:'💡', title:'Merk-Tricks', sub:'Eselsbrücken für die Arbeit'},
     ].map(function(it){
       return <button key={it.id} data-tile={it.id} onClick={function(){ go(it.id); }} style={tile()}>
@@ -514,6 +516,7 @@ var GAMES = [
   {id:'memory', icon:'🃏', title:'Geschichts-Memory', sub:'Begriff und Erklärung finden'},
   {id:'blitz', icon:'⚡', title:'Wahr-oder-Falsch-Blitz', sub:'60 Sekunden, so viele wie möglich'},
   {id:'zeit', icon:'⏳', title:'Zeitstrahl', sub:'Bringe Zeiten und Ereignisse in Ordnung'},
+  {id:'drei', icon:'🎯', title:'Zuordnen: Welche Zeit?', sub:'Schiebe die Kärtchen in die richtige Zeit'},
 ];
 var LOWER_BETTER = {memory:1};
 function GamesMenu({ p, go }){
@@ -767,6 +770,7 @@ function GameScreen({ id, p, update, award }){
   if(id==='memory') return <MemoryGame onResult={result}/>;
   if(id==='blitz') return <BlitzGame onResult={result} best={st.best}/>;
   if(id==='zeit') return <ZeitGame onResult={result}/>;
+  if(id==='drei') return <DreiGame onResult={result}/>;
   return null;
 }
 
@@ -901,8 +905,8 @@ function TestScreen({ p, update, award, go }){
 
 // ─── Rahmen ──────────────────────────────────────────────────────────────────
 var TITLES = {home:'🏺 Geschichte', story:'📖 Zeitreise mit Funke', station:'📖 Zeitreise mit Funke',
-  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', test:'🏆 Probe-Lernkontrolle'};
-var BACK = {cards:'home', story:'home', station:'story', quiz:'home', games:'home', game:'games', tips:'home', test:'home'};
+  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', vergleich:'⚖️ Drei Zeiten im Vergleich', test:'🏆 Probe-Lernkontrolle'};
+var BACK = {cards:'home', story:'home', station:'story', quiz:'home', games:'home', game:'games', tips:'home', test:'home', vergleich:'home'};
 function notePct(pid, p){ try{ localStorage.setItem('ka_pct_geschichte_'+pid, String(gProgress(p).pct)); }catch(e){} }
 
 function GeschichteApp({ player, onUpdateScore, onExit, initialView }){
@@ -948,6 +952,7 @@ function GeschichteApp({ player, onUpdateScore, onExit, initialView }){
   else if(view.v==='game') body = <GameScreen key={view.arg} id={view.arg} p={p} update={update} award={award}/>;
   else if(view.v==='cards') body = <CardsScreen p={p} update={update} award={award}/>;
   else if(view.v==='tips') body = <TipsScreen/>;
+  else if(view.v==='vergleich') body = <VergleichScreen go={go}/>;
   else if(view.v==='test') body = <TestScreen p={p} update={update} award={award} go={go}/>;
 
   return <div data-geschichte-app="1" style={{maxWidth:480, margin:'0 auto', minHeight:'100vh', display:'flex', flexDirection:'column', background:'#fffdf8'}}>

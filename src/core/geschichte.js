@@ -12,7 +12,7 @@
 // Wissens-Check, 5 Spiele, Merk-Tricks und eine Probe-Klassenarbeit ab 75 %.
 //
 // Inhalte stammen aus den fotografierten Arbeitsblättern (Chauvet-Höhle, Feuer,
-// Jungsteinzeit M1–M7, Kelten, Goethe). Die Sicherungsdateien auf dem
+// Jungsteinzeit M1–M7, Kelten). Goethe ist seit 09.12.2026 raus. Die Sicherungsdateien auf dem
 // Schulportal (Tabelle Quellen/Darstellungen, AB2, Sicherung Neolithische
 // Revolution) lagen nicht vor — dort ist das Standardwissen eingebaut.
 //
@@ -101,11 +101,9 @@ var G_QUESTIONS = [
   {id:'q6', topic:'quelle', t:'tf', q:'Ein Geschichtsbuch ist eine Quelle aus der Steinzeit.', a:false, x:'Falsch: Ein Geschichtsbuch wurde viel später geschrieben. Es ist eine Darstellung.'},
   {id:'q7', topic:'quelle', t:'mc', q:'Welche drei Arten von Quellen gibt es?', o:['Textquellen, Bildquellen, Sachquellen','Buchquellen, Filmquellen, Tonquellen','Alte, neue und moderne Quellen','Große, kleine und mittlere Quellen'], a:0, x:'Text (Briefe, Urkunden), Bild (Malereien, Fotos) und Sachquellen (Gegenstände, Knochen, Bauten).',
     ty:{kw:[['text','schrift'],['bild','mal'],['sach','gegenstand','objekt']], show:'Textquellen, Bildquellen, Sachquellen'}},
-  {id:'q8', topic:'quelle', t:'mc', q:'Warum sind Darstellungen oft unterschiedlich, selbst wenn sie dieselbe Person beschreiben (Goethe M1–M3)?', o:['Jede Darstellung zeigt nur einen Ausschnitt und betont andere Seiten','Weil einige davon gelogen haben','Weil Goethe viele verschiedene Personen war','Weil sie aus verschiedenen Jahrhunderten stammen'], a:0, x:'Darstellungen wählen aus: Mode, Natur, Leiden. Das Bild ist nicht falsch, aber nie vollständig.',
+  {id:'q8', topic:'quelle', t:'mc', q:'Warum sind Darstellungen oft unterschiedlich, selbst wenn sie dasselbe beschreiben?', o:['Jede Darstellung zeigt nur einen Ausschnitt und betont andere Seiten','Weil einige davon gelogen haben','Weil es das Beschriebene gar nicht gab','Weil Darstellungen immer falsch sind'], a:0, x:'Darstellungen wählen aus. Clottes und White sehen dieselbe Höhle Chauvet und deuten sie verschieden. Kein Bild ist vollständig.',
     ty:{kw:[['ausschnitt','blickwinkel','perspektive','seite','betont','teil','sicht']], show:'Jede zeigt nur einen Ausschnitt / Blickwinkel'}},
-  {id:'q9', topic:'quelle', t:'tf', q:'Eine Darstellung zeigt immer das ganze Bild der Vergangenheit.', a:false, x:'Falsch: Es entsteht „nie das ganze Bild, sondern immer nur ein Ausschnitt“ — so steht es auf deinem Goethe-Blatt.'},
-  {id:'q10', topic:'quelle', t:'mc', q:'Welche Überschrift passt zu M2 „Goethe – neugierig auf die Welt“?', o:['Goethe in der Natur','Goethe in der Modebranche','Goethes Leiden','Goethe im Krieg'], a:0, x:'M1 zeigt Goethe als Mann der Mode, M2 als Naturforscher (Pflanzen, Steine, Farbenlehre), M3 als sensiblen Menschen mit Leiden.',
-    ty:{a:['Goethe in der Natur','Natur','Goethe und die Natur','Naturforscher']}},
+  {id:'q9', topic:'quelle', t:'tf', q:'Eine Darstellung zeigt immer das ganze Bild der Vergangenheit.', a:false, x:'Falsch: Es entsteht „nie das ganze Bild, sondern immer nur ein Ausschnitt“.'},
   {id:'q11', topic:'quelle', t:'tf', q:'Wenn man etwas über die Steinzeit herausfinden will, hilft man sich mit Quellen und mit Darstellungen.', a:true, x:'Richtig: Quellen sind das Beweismaterial, Darstellungen erklären und deuten es.'},
   {id:'q12', topic:'quelle', t:'type', q:'Die Zeichnung „Steinzeitmensch am Feuer“ von heute: Quelle oder Darstellung?', a:['Darstellung','eine Darstellung'], x:'Sie wurde heute gezeichnet, niemand hat das Feuer damals gemalt. Also Darstellung.'},
   {id:'q13', topic:'quelle', t:'type', q:'Eine Höhlenmalerei, die vor 36 000 Jahren entstand: Quelle oder Darstellung?', a:['Quelle','eine Quelle','Bildquelle'], x:'Sie stammt aus der Zeit selbst. Sie ist eine Bildquelle.'},
@@ -312,9 +310,9 @@ var G_STATIONS = [
       'Es ist Abend. Du sitzt mit deinem Geschichtsordner am Tisch und blätterst lustlos durch die Blätter, als im Kerzenständer etwas flackert. Eine winzige Flamme steht auf dem Docht, hat zwei Augen und winkt dir zu. „Hallo! Ich bin Funke. Ich bin älter als alle Bücher der Welt, denn ich war schon in der Steinzeit dabei. Kommst du mit? Wir reisen zurück zu den ersten Menschen!“',
       '„Aber Achtung: Geschichte ist Detektivarbeit. Niemand von uns war damals dabei. Woher wissen wir also, was vor 36 000 Jahren los war? Wir suchen Spuren. Spuren aus der Zeit selbst nennt man Quellen: ein Faustkeil im Boden, eine Malerei an der Höhlenwand, ein Knochen, ein Brief. Es gibt Textquellen, Bildquellen und Sachquellen, also Gegenstände.“',
       '„Und dann gibt es Leute, die über die Spuren nachdenken und aufschreiben, was sie meinen: Historikerinnen, Autoren, Zeichner. Was später entsteht und die Vergangenheit erzählt oder zeigt, heißt Darstellung: ein Geschichtsbuch, ein Film, eine Rekonstruktionszeichnung, ein nachgebauter Webstuhl im Museum. Merke: Quellen sind Beweise aus der Zeit. Darstellungen sind spätere Erzählungen darüber.“',
-      '„Darstellungen können sehr verschieden sein, auch wenn sie dasselbe beschreiben. Erinnerst du dich an euer Goethe-Blatt? Der Text M1 zeigt Goethe als Mann der Mode, M2 als Naturforscher, M3 als sensiblen Menschen mit Kummer. Alles stimmt, aber jede Darstellung zeigt nur einen Ausschnitt. Das ganze Bild bekommt man nie. Darum muss man immer fragen: Wer hat das aufgeschrieben, und was lässt er weg?“',
+      '„Darstellungen können sehr verschieden sein, auch wenn sie dasselbe beschreiben. Jede zeigt nur einen Ausschnitt und betont andere Seiten. Alles kann stimmen, aber das ganze Bild bekommt man nie. Darum muss man immer fragen: Wer hat das aufgeschrieben, und was lässt er weg? In der Höhle Chauvet wirst du gleich sehen, wie zwei Forscher dieselben Bilder ganz verschieden erklären.“',
     ],
-    ask:[[], ['q1','q3','q13'], ['q2','q4','q12','q14'], ['q8','q9','q10']]},
+    ask:[[], ['q1','q3','q13'], ['q2','q4','q12','q14'], ['q8','q9']]},
   {n:2, icon:'🔥', title:'Das Feuer wird gezähmt',
     text:[
       'Funke strahlt: „Jetzt wird es um mich selbst gehen! Als die ersten Menschen lebten, war ich ein Geschenk des Himmels: Ein Blitz schlug in einen Baum, und plötzlich brannte es. Die Menschen hatten Angst. Aber irgendwann fassten sie Mut, nahmen ein brennendes Stück Holz mit und hielten mich am Leben.“',
@@ -387,8 +385,7 @@ var G_CARDS = [
   {id:'c-q1', topic:'quelle', f:'Quelle', b:'Etwas aus der Zeit selbst: Überrest oder Zeugnis.\nz. B. Faustkeil, Höhlenmalerei, Brief.'},
   {id:'c-q2', topic:'quelle', f:'Darstellung', b:'Entsteht später. Erzählt oder zeigt die Vergangenheit.\nz. B. Geschichtsbuch, Film, Rekonstruktionszeichnung.'},
   {id:'c-q3', topic:'quelle', f:'Drei Quellenarten', b:'Textquellen · Bildquellen · Sachquellen'},
-  {id:'c-q4', topic:'quelle', f:'Warum sind Darstellungen verschieden?', b:'Jede zeigt nur einen Ausschnitt und betont andere Seiten (Goethe M1: Mode, M2: Natur, M3: Leiden).'},
-  {id:'c-q5', topic:'quelle', f:'Goethe auf dem Blatt', b:'Geboren 28.08.1749 in Frankfurt, gestorben 22.03.1832 in Weimar. „Die Leiden des jungen Werther“.'},
+  {id:'c-q4', topic:'quelle', f:'Warum sind Darstellungen verschieden?', b:'Jede zeigt nur einen Ausschnitt und betont andere Seiten.\nBeispiel: Clottes und White deuten die Höhle Chauvet verschieden.'},
   {id:'c-f1', topic:'feuer', f:'Wozu nutzten die Menschen das Feuer?', b:'Kochen · Wärme · Licht · Schutz\nTongefäße brennen'},
   {id:'c-f2', topic:'feuer', f:'Was brachte das Kochen?', b:'Leichter zu verdauen, mehr Energie → das Gehirn wurde größer.'},
   {id:'c-f3', topic:'feuer', f:'Das erste Feuerzeug', b:'Vor etwa 32 000 Jahren.\nPyrit + Feuerstein schlagen einen Funken.'},
@@ -454,10 +451,10 @@ var G_SORTS = {
   qd: {title:'Quelle oder Darstellung?', buckets:[{id:'q', label:'Quelle', icon:'🏺'}, {id:'d', label:'Darstellung', icon:'📖'}], items:[
     ['Ein Faustkeil, der im Boden gefunden wurde','q'],['Die Malerei an der Wand der Grotte Chauvet','q'],['Der Bärenschädel auf dem Stein in der Höhle','q'],
     ['Ein goldener Halsring der Kelten, im Grab gefunden','q'],['Ein Tongefäß aus der Jungsteinzeit','q'],['Eine Knochennadel aus einer Siedlung','q'],
-    ['Ein Brief, den Goethe selbst geschrieben hat','q'],['Ein Wagen aus der Jungsteinzeit (Fund)','q'],
+    ['Ein Wagen aus der Jungsteinzeit (Fund)','q'],['Eine Bronzeaxt aus einem Hügelgrab','q'],
     ['Ein Geschichtsbuch über die Steinzeit','d'],['Eine Rekonstruktionszeichnung vom Leben in der Jungsteinzeit','d'],['Ein Film über die Kelten','d'],
     ['Der Text des Paläontologen über die Höhle','d'],['Die Zeichnung „Steinzeitmensch am Feuer“ von heute','d'],['Ein nachgebauter Webstuhl im Museum','d'],
-    ['Eine nachgespielte Szene aus der Steinzeit','d'],['Ein Lexikonartikel über Goethe','d']]},
+    ['Eine nachgespielte Szene aus der Steinzeit','d'],['Ein Lexikonartikel über die Kelten','d']]},
   era: {title:'Welche Zeit?', buckets:[{id:'a', label:'Altsteinzeit', icon:'🏹'}, {id:'j', label:'Jungsteinzeit', icon:'🌾'}, {id:'m', label:'Metallzeit', icon:'⚒️'}], items:[
     ['Jagen und Sammeln','a'],['Faustkeil','a'],['Wohnen in Höhlen und Zelten','a'],['Nomaden ziehen umher','a'],['Malerei in der Grotte Chauvet','a'],['Erstes Feuerzeug aus Pyrit und Feuerstein','a'],
     ['Ackerbau und Viehzucht','j'],['Pflug und Hacke','j'],['Sesshafte Dörfer mit Lehmhäusern','j'],['Spinnen und Weben','j'],['Tongefäße für Vorräte','j'],['Brandrodung','j'],
@@ -466,6 +463,82 @@ var G_SORTS = {
     ['Fleisch, Beeren, Fisch','a'],['Höhlen, Zelte, Hütten','a'],['Leder und Felle','a'],['Naturlandschaft','a'],['Speer, Faustkeil, Messer','a'],['Taschen aus Fell','a'],['Nomaden','a'],
     ['Getreide und Gemüse vom Feld','j'],['Dorf aus Holz und Lehm','j'],['Stoffe aus Wolle','j'],['Kulturlandschaft','j'],['Pflug, Sichel, Webstuhl','j'],['Tongefäße und Körbe','j'],['Sesshafte Bauern','j']]},
 };
+
+// ─── Drei Zeiten im Vergleich ────────────────────────────────────────────────
+// Grundlage: Arbeitsblatt „Leben in der Altsteinzeit und Jungsteinzeit im
+// Vergleich“ (Nahrung, Kleidung, Wohnen, Werkzeuge, Aufbewahrung, Landschaft),
+// erweitert um die Metallzeit (Blatt vom 03.12.: Gemeinsamkeiten/Unterschiede).
+var G_ERAS = [
+  {id:'a', label:'Altsteinzeit', icon:'🏹', color:'#0369a1', light:'#e0f2fe', when:'bis ca. 9000 v. Chr.'},
+  {id:'j', label:'Jungsteinzeit', icon:'🌾', color:'#15803d', light:'#dcfce7', when:'ab ca. 9000 v. Chr.'},
+  {id:'m', label:'Metallzeit', icon:'⚒️', color:'#b45309', light:'#fef3c7', when:'ab ca. 2200 v. Chr.'},
+];
+var G_COMPARE = [
+  {key:'zeit', icon:'📅', label:'Wann?',
+    a:'Vor über 2 Millionen Jahren bis ca. 9000 v. Chr. — es ist Eiszeit',
+    j:'Ab ca. 9000 v. Chr., zuerst in Vorderasien (Euphrat und Tigris)',
+    m:'Ab ca. 2200 v. Chr. (Bronze), Eisenzeit ab ca. 800 v. Chr., Kelten um 500 v. Chr.'},
+  {key:'leben', icon:'🧑‍🤝‍🧑', label:'Lebensweise',
+    a:'Jäger, Sammler, Wildbeuter · Nomaden ziehen der Nahrung hinterher',
+    j:'Sesshafte Bauern · Ackerbau und Viehzucht',
+    m:'Sesshaft · Bauern, dazu Handwerker mit Berufen und Händler'},
+  {key:'essen', icon:'🍖', label:'Nahrung',
+    a:'Fleisch von der Jagd, Beeren, Nüsse, Wurzeln, Fisch',
+    j:'Getreide, Gemüse, Milch, Fleisch, Fisch, Gekochtes · Vorräte für den Winter',
+    m:'Wie in der Jungsteinzeit (Ackerbau, Viehzucht, Jagd) · dazu Waren aus dem Fernhandel'},
+  {key:'kleid', icon:'👕', label:'Kleidung',
+    a:'Leder und Felle',
+    j:'Stoffe aus Wolle (Spinnen und Weben), Gürtel, teils gefärbt · Leder, Fell',
+    m:'Gewebte Kleidung · Schmuck aus Metall: Halsringe aus Gold, Gewandnadeln aus Bronze'},
+  {key:'wohnen', icon:'🏠', label:'Wohnen',
+    a:'Höhlen, Zelte aus Fell, leichte Hütten',
+    j:'Dörfer · Häuser aus Holz, Lehm und Stroh',
+    m:'Dörfer und Einzelhöfe · später Oppida: befestigte Zentren mit Wall'},
+  {key:'werkzeug', icon:'🛠️', label:'Werkzeuge',
+    a:'Speer, Faustkeil, Messer, Bogen und Pfeil · aus Stein, Holz und Knochen',
+    j:'Pflug, Hacke, Sichel, Webstuhl, Spindel, Nadel, Boot',
+    m:'Werkzeuge und Waffen aus Kupfer, Bronze und Eisen: Schwert, Axt, Schmiedehammer'},
+  {key:'tiere', icon:'🐑', label:'Tiere',
+    a:'Wilde Tiere werden gejagt (Mammut, Rentier, Wildpferd)',
+    j:'Gezähmt: Schafe, Ziegen, Schweine, Rinder · ab ca. 5000 v. Chr. Esel und Pferde',
+    m:'Haustiere wie in der Jungsteinzeit · Pferde zum Reiten und Ziehen'},
+  {key:'vorrat', icon:'🏺', label:'Aufbewahrung',
+    a:'Taschen aus Fell, die Höhle als Lager · nur, was man tragen kann',
+    j:'Tongefäße, Körbe, Vorratsspeicher',
+    m:'Tongefäße, Gefäße aus Metall · Währungen (Bezahlmittel) für den Handel'},
+  {key:'land', icon:'🌄', label:'Landschaft',
+    a:'Naturlandschaft',
+    j:'Kulturlandschaft: Felder, Wiesen, Brandrodung',
+    m:'Kulturlandschaft · dazu Bergwerke für das Erz'},
+  {key:'gesell', icon:'👑', label:'Zusammenleben',
+    a:'Kleine Gruppen · niemand hat viel Besitz',
+    j:'Dorfgemeinschaft · erste Arbeitsteilung · Besitz führt zu Streit, Dörfer werden befestigt',
+    m:'Hierarchie: oben Fürsten, Häuptlinge und Druiden, unten die anderen · Reiche und Arme · Krieg'},
+];
+// Zuordnen-Spiel: Kärtchen in die richtige Zeit schieben.
+var G_DREI = [
+  ['Mammut jagen','a'],['Beeren und Wurzeln sammeln','a'],['Zelt aus Fell','a'],['Wohnen in Höhlen','a'],['Kleidung aus Fell und Leder','a'],
+  ['Faustkeil','a'],['Speer','a'],['Nomaden','a'],['Naturlandschaft','a'],['Eiszeit','a'],['Höhlenmalerei','a'],['Taschen aus Fell','a'],
+  ['Getreide säen und ernten','j'],['Schafe und Ziegen halten','j'],['Haus aus Holz und Lehm','j'],['Kleidung aus Wolle','j'],['Spinnen und Weben','j'],
+  ['Pflug und Sichel','j'],['Tongefäße für Vorräte','j'],['Sesshafte Bauern','j'],['Brandrodung','j'],['Erste Dörfer','j'],['Milch trinken','j'],['Webstuhl','j'],
+  ['Bronze aus Kupfer und Zinn','m'],['Schwert aus Eisen','m'],['Halsring aus Gold','m'],['Der Schmied','m'],['Bergbau für Erz','m'],['Oppidum mit Wall','m'],
+  ['Fürsten und Häuptlinge','m'],['Druiden','m'],['Währungen (Bezahlmittel)','m'],['Die Kelten','m'],['Hügelgrab mit Schätzen','m'],['Händler mit Pferdewagen','m'],
+];
+// Der kleine Film: Szenen mit Bild (scene) und Text.
+var G_FILM = [
+  {era:'a', scene:'eis', year:'vor 36 000 Jahren', title:'Die Altsteinzeit',
+    text:'Es ist Eiszeit. Eine kleine Gruppe lebt als Jäger und Sammler. Sie tragen Felle und Leder, wohnen in Zelten aus Fell und jagen mit dem Speer das Mammut. Das Feuer wärmt sie.'},
+  {era:'a', scene:'wandern', year:'vor über 10 000 Jahren', title:'Immer unterwegs',
+    text:'Wenn es nichts mehr zu jagen gibt, ziehen sie weiter. Sie sind Nomaden und besitzen nur, was sie tragen können. Die Landschaft ist noch eine Naturlandschaft.'},
+  {era:'j', scene:'tauwetter', year:'um 9000 v. Chr.', title:'Die Eiszeit endet',
+    text:'Das Klima wird wärmer. Die Gletscher schmelzen, Wälder wachsen und der Boden wird fruchtbar. Die Menschen bemerken: Wo Körner liegen, wächst neues Getreide.'},
+  {era:'j', scene:'dorf', year:'ab ca. 5500 v. Chr. bei uns', title:'Die Menschen werden Bauern',
+    text:'Die Menschen werden sesshaft. Sie bauen Häuser aus Holz und Lehm, säen Getreide und halten Schafe, Ziegen und Rinder. Aus Wolle weben sie Stoff, in Tongefäßen lagern sie Vorräte. Das ist die Neolithische Revolution.'},
+  {era:'m', scene:'schmied', year:'ab 2200 v. Chr.', title:'Die Metallzeit beginnt',
+    text:'Im Bergwerk holen die Menschen Erz aus dem Boden. Der Schmied schmilzt es im heißen Feuer. Aus Kupfer und Zinn wird Bronze, später kommt das noch härtere Eisen.'},
+  {era:'m', scene:'kelten', year:'um 500 v. Chr.', title:'Die Kelten',
+    text:'Die Kelten leben in Stämmen, später in Oppida mit Wall. Es gibt Berufe wie Schmied, Töpfer und Händler. Ganz oben stehen Fürsten mit goldenem Halsring. Es gibt jetzt Reiche und Arme.'},
+];
 
 // Lückentext (Funkes Tagebuch): Zahlen = Lücken, words = Auswahl (richtige zuerst nummeriert, plus Ablenker)
 var G_CLOZE = [
@@ -543,5 +616,6 @@ export {
   gNorm, gCheck, checkTyped, gGrade, shuffled, pick,
   G_TOPICS, G_QUESTIONS, TYPED_AFTER, typedVariant, questionById, G_STATIONS, G_TIPS,
   G_CARDS, cardBox, pickCards, recordCard, G_SORTS, G_CLOZE, G_MEMORY, G_GAME_IDS,
+  G_ERAS, G_COMPARE, G_DREI, G_FILM,
   UNLOCK_PCT, emptyProgress, gProgress, pickQuestions, recordQuestion, gLoad, gSave,
 };

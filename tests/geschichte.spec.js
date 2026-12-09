@@ -172,3 +172,60 @@ test('Geschichte: Probe-Lernkontrolle freigeschaltet bis zur Note', async ({ pag
   expect(errors).toEqual([]);
   expect(writes.every((w) => /settings|players|score|word_events|learn_sessions/.test(w))).toBeTruthy();
 });
+
+test('Geschichte: Drei Zeiten im Vergleich – Film, Übersicht, Zuordnen per Ziehen und Antippen', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await openGeschichte(page, errors);
+  await expect(page.locator('[data-geschichte-app]')).not.toContainText('Goethe');
+  await page.locator('[data-tile="vergleich"]').click();
+  // Film: abspielen, Szene wechselt über „weiter“, Fortschrittspunkte für alle 6 Szenen
+  await expect(page.locator('[data-film-dot]')).toHaveCount(6);
+  const t0 = await page.locator('[data-film-title]').innerText();
+  await page.locator('[data-film-play]').click();
+  await expect(page.locator('[data-film-toggle]')).toContainText('Pause');
+  await page.locator('[data-film-next]').click();
+  await expect(page.locator('[data-film-title]')).not.toHaveText(t0);
+  await page.screenshot({ path: '/tmp/geschichte-film.png' });
+  await page.locator('[data-film-dot="4"]').click();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: '/tmp/geschichte-film-schmied.png' });
+  await page.locator('[data-film-toggle]').click();
+  // Übersicht: nach Thema (10 Themen × 3 Zeiten) und nach Zeit
+  await expect(page.locator('[data-compare="topic"] > div')).toHaveCount(10);
+  await page.screenshot({ path: '/tmp/geschichte-vergleich.png', fullPage: true });
+  await page.locator('[data-compare-tab="m"]').click();
+  await expect(page.locator('[data-compare="era"]')).toContainText('Metallzeit');
+  // Zuordnen-Spiel
+  await page.locator('[data-vergleich-game]').click();
+  await expect(page.locator('[data-zone]')).toHaveCount(3);
+  await expect(page.locator('[data-chip-id]')).toHaveCount(12);
+  // 1 Fehler: eine Altsteinzeit-Karte per Antippen in die Metallzeit
+  await page.locator('[data-chip-era="a"]').first().click();
+  await page.locator('[data-zone="m"]').click();
+  await expect(page.locator('text=gehört nicht in die Metallzeit')).toBeVisible();
+  await expect(page.locator('[data-chip-id]')).toHaveCount(12);
+  // 3 Karten richtig per echtem Ziehen
+  for (const era of ['a', 'j', 'm']) {
+    const chip = page.locator('[data-chip-era="' + era + '"]').first();
+    const cb = await chip.boundingBox(), zb = await page.locator('[data-zone="' + era + '"]').boundingBox();
+    await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(cb.x + 30, cb.y - 30, { steps: 4 });
+    await page.mouse.move(zb.x + zb.width / 2, zb.y + zb.height / 2, { steps: 8 });
+    if (era === 'j') await page.screenshot({ path: '/tmp/geschichte-drag.png' });
+    await page.mouse.up();
+    await expect(page.locator('[data-placed="' + era + '"]')).toHaveCount(1);
+  }
+  await expect(page.locator('[data-chip-id]')).toHaveCount(9);
+  // Rest per Antippen
+  for (let guard = 0; guard < 12 && await page.locator('[data-chip-id]').count(); guard++) {
+    const chip = page.locator('[data-chip-id]').first();
+    const era = await chip.getAttribute('data-chip-era');
+    await chip.click();
+    await page.locator('[data-zone="' + era + '"]').click();
+  }
+  await expect(page.locator('[data-game-done]')).toContainText('11 von 12');
+  await page.screenshot({ path: '/tmp/geschichte-drei-done.png' });
+  expect(errors).toEqual([]);
+});
