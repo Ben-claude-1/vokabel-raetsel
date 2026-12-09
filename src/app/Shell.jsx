@@ -4,7 +4,7 @@ import { ANSWER_TALLY, REVIEW_DEFAULT, answersSinceReview, countDue6, lsGetRunsF
 import { useCallback, useEffect, useMemo, useRef, useState } from '../core/react.js';
 import { defaultScope, inScope, langFlag, langLabel, listScopes, loadScope, playerLangs, sameScope, saveScope, scopeText } from '../core/scope.js';
 import { BUILTIN } from '../core/store.js';
-import { areasFor, dayGoalHint, dayGoalState } from '../core/goal.js';
+import { KA_GAMES, areasFor, dayGoalHint, dayGoalState } from '../core/goal.js';
 import { BtnStyle, G100, G200, G400, G600, G900, T, TD, screenGame } from '../core/theme.js';
 import { naviAllowed } from '../core/navi-meta.js';
 import { kaAllowed, kaDateText, kaDaysUntil, kaNext } from '../core/ka-meta.js';
@@ -206,7 +206,8 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
       if(created && localSeconds===lastSavedSeconds && !closing) return;
       created=true; lastSavedSeconds=localSeconds;
       var row={ id:sessionId, player_id:player.id, run_id:runId, game:game, started_at:startedAt, active_seconds:localSeconds,
-        grade:scope?scope.grade:null, language:scope?scope.language:null,
+        // Klassenarbeits-Fächer gehören zu keiner Sprache (Tagesziel: core/goal.js)
+        grade:(scope&&!KA_GAMES[game])?scope.grade:null, language:(scope&&!KA_GAMES[game])?scope.language:null,
         correct_count:Math.max(0,ANSWER_TALLY.ok-baseOk), wrong_count:Math.max(0,ANSWER_TALLY.bad-baseBad),
         skipped_count:Math.max(0,ANSWER_TALLY.skip-baseSkip),
         credit_points:Math.max(0,ANSWER_TALLY.credit-baseCredit) };

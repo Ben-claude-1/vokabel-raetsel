@@ -176,7 +176,11 @@ test('Geschichte: Probe-Lernkontrolle freigeschaltet bis zur Note', async ({ pag
 test('Geschichte: Drei Zeiten im Vergleich – Film, Übersicht, Zuordnen per Ziehen und Antippen', async ({ page }) => {
   const errors = [];
   await blockWrites(page);
+  const sessions = [];
+  page.on('request', (r) => { if (r.method() === 'POST' && /learn_sessions/.test(r.url())) sessions.push(JSON.parse(r.postData() || '{}')); });
   await openGeschichte(page, errors);
+  // Vorbereitung zählt als Lernzeit: Sitzung „geschichte“ ohne Sprache
+  await expect.poll(() => sessions.some((x) => x.game === 'geschichte' && x.language === null && x.grade === null)).toBeTruthy();
   await expect(page.locator('[data-geschichte-app]')).not.toContainText('Goethe');
   await page.locator('[data-tile="vergleich"]').click();
   // Film: abspielen, Szene wechselt über „weiter“, Fortschrittspunkte für alle 6 Szenen

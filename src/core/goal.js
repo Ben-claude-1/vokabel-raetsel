@@ -51,9 +51,14 @@ var LEGACY_GOAL_SEC = 900;  // davor: 15 Minuten am Tag, ohne Bedingung
 // Zu welchem Bereich zählt eine Sitzung? Grammatik über das Spiel (es gibt sie
 // nur auf Englisch, soll aber die Englisch-Zeit nicht füllen), alles andere
 // über die Sprache.
+// Vorbereitung auf Klassenarbeiten (NaWi, Musik, Geschichte) ist Lernzeit,
+// gehört aber zu keiner Sprache: Sie landet im Topf 'ka' und füllt im
+// Tagesziel die Bereiche auf, in denen noch Zeit fehlt (siehe dayGoalState).
+var KA_GAMES = {navi:1, musik:1, geschichte:1};
 function areaOfSession(s, runLang){
   if(!s) return null;
   if(s.game === 'grammatik') return 'grammatik';
+  if(KA_GAMES[s.game]) return 'ka';
   var lang = s.language || (runLang && runLang[s.run_id]) || null;
   if(lang === 'en') return 'englisch';
   if(lang === 'es') return 'spanisch';
@@ -97,13 +102,17 @@ function areaGoalMin(area, credit){
 // Stand eines Tages: je Bereich Ziel und Ist, dazu die Ehrlichkeits-Bedingung.
 function dayGoalState(st, areaList){
   st = st || {sec:0, secBy:{}, corBy:{}, creBy:{}, ans:0, skip:0, credit:0};
+  var kaLeft = (st.secBy||{}).ka||0;   // Klassenarbeits-Vorbereitung, frei verteilbar
   var areas = (areaList || areasFor(null)).map(function(a){
     var cor = (st.corBy||{})[a.key]||0;
     var cre = (st.creBy||{})[a.key]||0;
     var goal = areaGoalMin(a, cre);
-    var have = Math.floor(((st.secBy||{})[a.key]||0)/60);
+    var sec = (st.secBy||{})[a.key]||0;
+    var use = Math.min(kaLeft, Math.max(0, goal*60 - sec));
+    kaLeft -= use;
+    var have = Math.floor((sec+use)/60);
     return {key:a.key, icon:a.icon, label:a.label, lang:a.lang, goal:goal, have:have,
-            done:have>=goal, saved:a.min-goal, correct:cor, credit:cre};
+            done:have>=goal, saved:a.min-goal, correct:cor, credit:cre, kaMin:Math.floor(use/60)};
   });
   var ans = st.ans||0, skip = st.skip||0;
   var genug = ans >= MIN_ANSWERS;
@@ -152,4 +161,4 @@ function calcStreakFromStats(stats, areaList){
 }
 
 export { AREAS, CREDIT_PER_MIN, MIN_ANSWERS, MAX_SKIP_SHARE, GOAL_RULE_FROM, LEGACY_GOAL_SEC,
-  areasFor, areaOfSession, buildDayStats, areaGoalMin, dayGoalState, dayGoalHint, dayCounts, calcStreakFromStats };
+  KA_GAMES, areasFor, areaOfSession, buildDayStats, areaGoalMin, dayGoalState, dayGoalHint, dayCounts, calcStreakFromStats };

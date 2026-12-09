@@ -51,13 +51,17 @@ var SCREEN_GAME = {
   vokabelpaare:'vokabelpaare',
   buchstabieren:'buchstabieren',
   satzvokabel:'satzvokabel',
-  navi:'navi'
+  navi:'navi',
+  musik:'musik',
+  geschichte:'geschichte'
 };
 
 function screenGame(screen){ return SCREEN_GAME[screen] || null; }
 
 var GAME_META = {
   navi:{icon:'🫀',label:'NaWi'},
+  musik:{icon:'🎵',label:'Musik'},
+  geschichte:{icon:'🏺',label:'Geschichte'},
   leiterspiel:{icon:'🪜',label:'Leiterspiel'},
   vokabeltrainer:{icon:'📝',label:'Vokabeltrainer'},
   workout:{icon:'🏋️',label:'Workout'},

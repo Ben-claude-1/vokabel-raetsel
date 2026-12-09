@@ -152,4 +152,21 @@ test.describe('Wiederholung: Reihenfolge', () => {
     });
     expect(r).toBe('en,en,es,es,fr');
   });
+test('Klassenarbeits-Vorbereitung (NaWi, Musik, Geschichte) zählt als Lernzeit und füllt offene Bereiche', async ({ page }) => {
+  const r = await goal(page, (g) => {
+    // 3 Min Grammatik + 8 Min Englisch selbst, dazu 20 Min Geschichte/Musik/NaWi (auch alte NaWi-Zeile mit language 'en')
+    const stats = g.buildDayStats([
+      { started_at: new Date().toISOString(), game: 'grammatik', language: 'en', active_seconds: 180 },
+      { started_at: new Date().toISOString(), game: 'leiterspiel', language: 'en', active_seconds: 480 },
+      { started_at: new Date().toISOString(), game: 'geschichte', language: null, active_seconds: 600 },
+      { started_at: new Date().toISOString(), game: 'musik', language: null, active_seconds: 300 },
+      { started_at: new Date().toISOString(), game: 'navi', language: 'en', active_seconds: 300 },
+    ]);
+    const st = Object.values(stats)[0];
+    const d = g.dayGoalState(st);
+    return { sec: st.sec, ka: st.secBy.ka, areas: d.areas.map((a) => a.key + ':' + a.have + '/' + a.goal + (a.done ? '✓' : '')).join(' '), zeit: d.zeitFertig };
+  });
+  // 20 Min KA: 2 → Grammatik, 2 → Englisch, 10 → Spanisch, 6 bleiben übrig
+  expect(r).toEqual({ sec: 1860, ka: 1200, areas: 'grammatik:5/5✓ englisch:10/10✓ spanisch:10/10✓', zeit: true });
+});
 });
