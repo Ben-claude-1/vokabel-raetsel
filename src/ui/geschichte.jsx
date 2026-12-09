@@ -5,6 +5,7 @@
 //                            Höhle Chauvet, Jungsteinzeit, Ursachen, Metallzeit & Kelten;
 //                            Fragen nach jedem Absatz
 //   🗂️ Lernkarten · 🧠 Wissens-Check · 💡 Merk-Tricks
+//   ✍️ Arbeitsaufträge      Aufgaben der Blätter mit Operator, Kernpunkten, Musterantwort
 //   🎮 Spiele                Quelle/Darstellung, Welche Zeit?, Lückentext, Memory, Blitz, Zeitstrahl
 //   🏆 Probe-Klassenarbeit   ab 75 % Fortschritt, mit Note
 // Inhalte und Logik: core/geschichte.js.
@@ -19,6 +20,8 @@ import { useEffect, useMemo, useRef, useState } from '../core/react.js';
 import { speakLong, ttsSupported } from '../core/tts.js';
 import { BtnStyle, G100, G200, G400, G500, G600, G700, G900, GR, RE } from '../core/theme.js';
 import { DreiGame, VergleichScreen } from './geschichte-vergleich.jsx';
+import { AuftraegeScreen, AuftragTask } from './geschichte-auftraege.jsx';
+import { G_AUFTRAEGE, aufDone } from '../core/geschichte-auftraege.js';
 
 var C1 = '#b45309', C2 = '#78350f', CL = '#fffbeb', CB = '#fcd34d', GOLD = '#f59e0b';
 var GAME_CAP_PER_DAY = 3;
@@ -244,6 +247,7 @@ function GeschichteHome({ p, go }){
     {[
       {id:'story', icon:'📖', title:'Zeitreise mit Funke', sub:'Die Geschichte der Frühzeit · '+stDone+'/'+G_STATIONS.length+' Stationen', bar:prog.story},
       {id:'vergleich', icon:'⚖️', title:'Drei Zeiten im Vergleich', sub:'Kleiner Film · Übersicht · Zuordnen-Spiel'},
+      {id:'auftraege', icon:'✍️', title:'Arbeitsaufträge üben', sub:'Die Aufgaben von deinen Blättern — so können sie in der Arbeit kommen · '+aufDone(p)+'/'+G_AUFTRAEGE.length+' geübt', bar:Math.round(aufDone(p)/G_AUFTRAEGE.length*100)},
       {id:'cards', icon:'🗂️', title:'Lernkarten', sub:'Karte umdrehen · '+G_CARDS.filter(function(c){ return cardBox(p,c.id)>=2; }).length+'/'+G_CARDS.length+' sicher'},
       {id:'quiz', icon:'🧠', title:'Wissens-Check', sub:'10 Fragen — deine schwächsten zuerst', bar:prog.knowledge},
       {id:'games', icon:'🎮', title:'Spiele', sub:'Sortieren, Zuordnen, Lückentext, Memory, Blitz, Zeitstrahl', bar:prog.games},
@@ -801,6 +805,7 @@ function buildTest(){
     {kind:'qs', title:'Erkläre in Stichworten', qs:['f9','j19','m25'].map(questionById)},
     {kind:'qs', title:'Metallzeit und Kelten', qs:qsFrom('metall', 6)},
     {kind:'qs', title:'Zeitstrahl', qs:['z1','z2','z4'].map(questionById)},
+    {kind:'auf', title:'Arbeitsauftrag: schreib deine Antwort', t:shuffled(G_AUFTRAEGE)[0]},
   ];
 }
 function TestQs({ sec, onScore }){
@@ -849,7 +854,7 @@ function TestScreen({ p, update, award, go }){
     <div style={card({textAlign:'center', background:'linear-gradient(135deg,#fde68a,#fbbf24)', border:'none'})}>
       <div style={{fontSize:56}}>🏆</div>
       <div style={{fontWeight:900, fontSize:19, color:'#78350f'}}>Probe-Lernkontrolle Geschichte</div>
-      <div style={{fontSize:13, color:'#78350f', margin:'6px 0'}}>9 Aufgaben — alles von der Checkliste: Quellen und Darstellungen, Feuer, Altsteinzeit, Jungsteinzeit, Neolithische Revolution, Metallzeit und Kelten. Am Ende gibt es eine Note.</div>
+      <div style={{fontSize:13, color:'#78350f', margin:'6px 0'}}>10 Aufgaben — alles von der Checkliste: Quellen und Darstellungen, Feuer, Altsteinzeit, Jungsteinzeit, Neolithische Revolution, Metallzeit und Kelten, am Schluss ein Arbeitsauftrag zum Schreiben. Am Ende gibt es eine Note.</div>
       <div style={{fontSize:12, color:'#92400e'}}>Nimm dir ca. 20 Minuten Zeit. Jedes Mal kommen andere Aufgaben dran.</div>
     </div>
     {attempts.length>0&&<div style={card()}>
@@ -863,6 +868,7 @@ function TestScreen({ p, update, award, go }){
     var sec = secs[si];
     var onScore = function(s, m){ setCur({s:s, m:m}); };
     var body = sec.kind==='qs' ? <TestQs key={si} sec={sec} onScore={onScore}/>
+      : sec.kind==='auf' ? <AuftragTask key={si} t={sec.t} p={p} update={update} award={award} onScore={onScore}/>
       : <SortRound key={si} set={G_SORTS[sec.set]} n={sec.n} embedded={true} onFinish={onScore}/>;
     return <div ref={topRef}>
       <div style={{display:'flex', gap:3, marginBottom:8}}>{secs.map(function(_, k){ return <div key={k} style={{flex:1, height:5, borderRadius:3, background:k<si?GR:k===si?C1:G200}}/>; })}</div>
@@ -905,8 +911,8 @@ function TestScreen({ p, update, award, go }){
 
 // ─── Rahmen ──────────────────────────────────────────────────────────────────
 var TITLES = {home:'🏺 Geschichte', story:'📖 Zeitreise mit Funke', station:'📖 Zeitreise mit Funke',
-  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', vergleich:'⚖️ Drei Zeiten im Vergleich', test:'🏆 Probe-Lernkontrolle'};
-var BACK = {cards:'home', story:'home', station:'story', quiz:'home', games:'home', game:'games', tips:'home', test:'home', vergleich:'home'};
+  quiz:'🧠 Wissens-Check', cards:'🗂️ Lernkarten', games:'🎮 Spiele', game:'🎮 Spiele', tips:'💡 Merk-Tricks', vergleich:'⚖️ Drei Zeiten im Vergleich', auftraege:'✍️ Arbeitsaufträge', test:'🏆 Probe-Lernkontrolle'};
+var BACK = {cards:'home', story:'home', station:'story', quiz:'home', games:'home', game:'games', tips:'home', test:'home', vergleich:'home', auftraege:'home'};
 function notePct(pid, p){ try{ localStorage.setItem('ka_pct_geschichte_'+pid, String(gProgress(p).pct)); }catch(e){} }
 
 function GeschichteApp({ player, onUpdateScore, onExit, initialView }){
@@ -953,6 +959,7 @@ function GeschichteApp({ player, onUpdateScore, onExit, initialView }){
   else if(view.v==='cards') body = <CardsScreen p={p} update={update} award={award}/>;
   else if(view.v==='tips') body = <TipsScreen/>;
   else if(view.v==='vergleich') body = <VergleichScreen go={go}/>;
+  else if(view.v==='auftraege') body = <AuftraegeScreen p={p} update={update} award={award}/>;
   else if(view.v==='test') body = <TestScreen p={p} update={update} award={award} go={go}/>;
 
   return <div data-geschichte-app="1" style={{maxWidth:480, margin:'0 auto', minHeight:'100vh', display:'flex', flexDirection:'column', background:'#fffdf8'}}>

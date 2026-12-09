@@ -129,6 +129,8 @@ var G_QUESTIONS = [
   {id:'f10', topic:'feuer', t:'mc', q:'Welche Vorteile hatte das Feuer außer dem Kochen?', o:['Wärme, Licht und Schutz vor wilden Tieren','Mehr Zähne','Es hat Häuser gebaut','Es hat die Eiszeit beendet'], a:0, x:'Feuer wärmt in der Eiszeit, macht die Nacht hell und hält wilde Tiere fern.',
     ty:{kw:[['waerm'],['licht','hell','schutz','tiere']], need:2, show:'Wärme, Licht und Schutz'}},
   {id:'f11', topic:'feuer', t:'order', q:'Bringe in die Reihenfolge: Wie wurde Feuer genutzt?', a:['Funken mit Pyrit und Feuerstein schlagen','Zunderschwamm zum Glimmen bringen','Reisig anzünden','Essen garen'], x:'Erst der Funke, dann der Zunder, dann das Reisig — und dann kann man kochen.'},
+  {id:'f12', topic:'feuer', t:'mc', q:'Wie konnte Feuer in der Natur entstehen, bevor die Menschen es selbst machen konnten?', o:['Durch Blitzeinschlag, Vulkanausbruch oder Waldbrand','Durch Regen und Schnee','Durch das Reiben von Blättern im Wind','Durch Mondlicht'], a:0, x:'Blitze, Vulkane und Wald- oder Steppenbrände entzündeten Feuer. Die Menschen nahmen die Glut mit und hielten sie am Brennen.',
+    ty:{kw:[['blitz','gewitter'],['vulkan','waldbrand','steppenbrand','brand','lava']], need:1, show:'Blitzeinschlag, Vulkanausbruch, Waldbrand'}},
 
   // ── Altsteinzeit ──
   {id:'a1', topic:'alt', t:'mc', q:'Wie lebten die Menschen in der Altsteinzeit?', o:['Als Jäger, Sammler und Wildbeuter, sie zogen umher','Als Bauern in festen Dörfern','Als Händler in Städten','Als Schmiede in Werkstätten'], a:0, x:'Sie nahmen, was die Natur bot: Tiere jagen, Beeren und Wurzeln sammeln, Fische fangen.',
@@ -187,6 +189,10 @@ var G_QUESTIONS = [
     ty:{kw:[['milch','wolle']], need:1, show:'Milch und Wolle'}},
   {id:'j6', topic:'jung', t:'mc', q:'Welche neuen Techniken entstanden aus der Wolle?', o:['Spinnen und Weben','Schmieden und Gießen','Malen und Zeichnen','Jagen und Sammeln'], a:0, x:'Mit Spindel und Webstuhl machte man Garn und Stoff.',
     ty:{kw:[['spinn','web']], need:1, show:'Spinnen und Weben'}},
+  {id:'j40', topic:'jung', t:'mc', q:'Wofür war der Wagen in der Jungsteinzeit besonders wichtig?', o:['Mit Zugtieren schwere Lasten wie Ernte und Holz transportieren','Um schneller zu jagen','Um Vorräte vor Mäusen zu schützen','Um Stoffe zu weben'], a:0, x:'Wagen + Zugtiere (Rinder) = schwere Lasten über weitere Strecken. Vorräte schützte man mit Keramik, Stoffe machte der Webstuhl.',
+    ty:{kw:[['transport','last','tragen','ziehen','ernte','holz','befoerder']], show:'Schwere Lasten mit Zugtieren transportieren'}},
+  {id:'j41', topic:'jung', t:'mc', q:'Warum war Keramik (Tongefäße) für die sesshaften Bauern so wichtig?', o:['Man konnte Vorräte sicher lagern und darin kochen','Man konnte damit Felder pflügen','Sie diente als Geld','Man baute damit Wagen'], a:0, x:'In Tongefäßen blieben Getreide und andere Vorräte trocken und sicher vor Mäusen. Man konnte darin auch kochen.',
+    ty:{kw:[['vorrat','lager','aufbewahr','speicher','kochen']], show:'Vorräte sicher lagern (und darin kochen)'}},
   {id:'j7', topic:'jung', t:'mc', q:'Welche Geräte brauchte man für den Ackerbau?', o:['Pflug und Hacke (und die Sichel)','Faustkeil und Speer','Schwert und Schild','Bogen und Pfeil'], a:0, x:'Pflug und Hacke zum Bearbeiten des Bodens, Sichel zum Ernten.',
     ty:{kw:[['pflug','hacke','sichel']], need:1, show:'Pflug und Hacke'}},
   {id:'j8', topic:'jung', t:'mc', q:'Was machten die Menschen jetzt mit dem Getreide?', o:['Gezielt aussäen, ernten, Vorräte anlegen und Getreide züchten','Es nur aufsammeln','Es wegwerfen','Es verbrennen'], a:0, x:'Ackerbau heißt säen und ernten. Der Vorrat half durch den Winter.',
@@ -281,6 +287,13 @@ var G_QUESTIONS = [
     ty:{kw:[['hierarchie','beruf','arbeitsteilung','bergbau','waehrung','oppid','krieg','reich']], need:2, show:'Hierarchie, Berufe, Bergbau, Währungen, Oppida, Krieg'}},
   {id:'m34', topic:'metall', t:'tf', q:'Durch Tauschhandel konnten in der Metallzeit manche Menschen reicher werden als andere.', a:true, x:'Richtig: So entstand der Unterschied zwischen oben und unten.'},
   {id:'m35', topic:'metall', t:'tf', q:'In der Metallzeit entwickelten sich auch kriegerische Bestrebungen.', a:true, x:'Richtig: Das steht als Unterschied zur Jungsteinzeit auf deinem Blatt.'},
+  {id:'m36', topic:'metall', t:'mc', q:'Wie kann man Metall in Form bringen?', o:['Gießen, schmieden und walzen','Nur schnitzen wie Holz','Brennen wie Ton','Gar nicht, Metall bleibt wie es ist'], a:0, x:'Metall wird erhitzt und dann gegossen (von gießen!), geschmiedet (vom Schmied!) oder gewalzt.',
+    ty:{kw:[['giess','gegossen','goss'],['schmied'],['walz']], need:2, show:'gießen, schmieden, walzen'}},
+  {id:'m37', topic:'metall', t:'mc', q:'Wo lebten die Kelten ursprünglich?', o:['In Süddeutschland, der Schweiz, Ostfrankreich und Österreich/Böhmen','In Skandinavien','In Nordafrika','Im Fruchtbaren Halbmond'], a:0, x:'Von dort breiteten sie sich durch Wanderungen und Kriege bis nach Irland, Spanien und in die Türkei aus.',
+    ty:{kw:[['sueddeutsch','deutschland','schweiz','ostfrankreich','frankreich','oesterreich','boehmen','alpen']], need:1, show:'Süddeutschland, Schweiz, Ostfrankreich, Österreich/Böhmen'}},
+  {id:'m38', topic:'metall', t:'mc', q:'In welchen Gegenden spricht man heute noch keltische Sprachen?', o:['Irland, Schottland, Wales und Bretagne','Italien und Griechenland','Polen und Russland','Spanien und Portugal'], a:0, x:'Irisch, Schottisch-Gälisch, Walisisch und Bretonisch sind keltische Sprachen.',
+    ty:{kw:[['irland','schottland','wales','bretagne']], need:2, show:'Irland, Schottland, Wales, Bretagne'}},
+  {id:'m39', topic:'metall', t:'tf', q:'Gemeinsamkeit von Jungsteinzeit und Kelten: Beide lebten ab dem 3. Jahrhundert v. Chr. in großen befestigten Siedlungen.', a:false, x:'Falsch: Die Jungsteinzeit war da längst vorbei. Große befestigte Oppida gab es nur bei den Kelten — das ist ein Unterschied.'},
 
   // ── Zeitstrahl ──
   {id:'z1', topic:'zeit', t:'order', q:'Bringe die Zeiten in die richtige Reihenfolge — von früh nach spät.', a:['Altsteinzeit','Jungsteinzeit','Metallzeit'], x:'Altsteinzeit (Jäger und Sammler) → Jungsteinzeit (Bauern, ab ca. 9000 v. Chr.) → Metallzeit (ab ca. 2200 v. Chr.).'},
@@ -377,6 +390,7 @@ var G_TIPS = [
   {icon:'⚒️', title:'Die Metalle in der Reihenfolge', text:'Kupfer (weich) → Bronze (Kupfer + Zinn, 9:1) → Eisen (am robustesten, ca. 800 v. Chr.)'},
   {icon:'👑', title:'Kelten: Wohlstand durch Metall?', text:'Spezialisierte Berufe + Fernhandel → Reichtum → Hierarchie (oben/unten).\nFürsten in Hügelgräbern, Druiden als Priester, Oppida mit Wällen.'},
   {icon:'📅', title:'v. Chr. rückwärts zählen!', text:'9000 v. Chr. kommt VOR 2200 v. Chr., und das VOR 800 v. Chr.\nJe kleiner die Zahl, desto näher an Christi Geburt — also später.'},
+  {icon:'🔑', title:'Operatoren: was die Aufgabe will', text:'Beschreibe = sagen, wie es war.\nErkläre = sagen, warum (weil …).\nErläutere = erklären + Beispiel/Beleg aus dem Material.\nVergleiche = Gemeinsamkeiten UND Unterschiede.\nBeurteile = eigenes Urteil mit Begründung.\nStelle dar = Meinung eines anderen mit eigenen Worten.'},
   {icon:'📝', title:'Die Arbeit schreiben', text:'Antworte in ganzen Sätzen. Bei „Erkläre“: erst die Aussage, dann ein „weil“ mit Beispiel aus dem Material.'},
 ];
 
@@ -558,7 +572,7 @@ var G_MEMORY = [
 // ─── Fortschritt ─────────────────────────────────────────────────────────────
 var UNLOCK_PCT = 75;
 var G_GAME_IDS = ['qd','era','cloze','memory','blitz','zeit'];
-function emptyProgress(){ return {v:1, ts:0, st:{}, q:{}, games:{}, cards:{}, test:{unlocked:false, attempts:[]}, bonus:{}}; }
+function emptyProgress(){ return {v:1, ts:0, st:{}, q:{}, games:{}, cards:{}, test:{unlocked:false, attempts:[]}, bonus:{}, auf:{}}; }
 //   Geschichte 40 % · Spiele 20 % · Wissen 40 % (Fragen 60 / Karten 40)
 function gProgress(p){
   p = p || emptyProgress();

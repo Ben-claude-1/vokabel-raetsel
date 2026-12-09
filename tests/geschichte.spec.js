@@ -154,9 +154,16 @@ test('Geschichte: Probe-Lernkontrolle freigeschaltet bis zur Note', async ({ pag
   await page.locator('.ge-pulse').click({ force: true });
   await page.locator('[data-test-start]').click();
 
-  for (let s = 0; s < 9; s++) {
+  for (let s = 0; s < 10; s++) {
     for (let g = 0; g < 12 && !(await page.locator('[data-test-next]').count()); g++) {
-      if (await page.locator('[data-sort-round]').count()) {
+      if (await page.locator('[data-auftrag-task]').count()) {
+        // Arbeitsauftrag: schreiben, vergleichen, alle Punkte abhaken, werten
+        await page.locator('[data-auf-text]').fill('Meine Antwort');
+        await page.locator('[data-auf-compare]').click();
+        const pts = page.locator('[data-auf-point][data-on="0"]');
+        while (await pts.count()) await pts.first().click();
+        await page.locator('[data-auf-finish]').click();
+      } else if (await page.locator('[data-sort-round]').count()) {
         await page.locator('[data-bucket="right"]').click();
         await page.waitForTimeout(300);
         await expect(page.locator('[data-sort-round] [data-bucket]').first().or(page.locator('[data-test-next]'))).toBeEnabled();
@@ -171,6 +178,47 @@ test('Geschichte: Probe-Lernkontrolle freigeschaltet bis zur Note', async ({ pag
   await page.screenshot({ path: '/tmp/geschichte-test-result.png', fullPage: true });
   expect(errors).toEqual([]);
   expect(writes.every((w) => /settings|players|score|word_events|learn_sessions/.test(w))).toBeTruthy();
+});
+
+test('Geschichte: Arbeitsaufträge – Operator, eigene Antwort, Stichwörter erkannt, Punkte, Fortschritt', async ({ page }) => {
+  const errors = [];
+  const writes = [];
+  await blockWrites(page);
+  page.on('request', (r) => { if (r.method() === 'POST' && /settings/.test(r.url()) && /geschichte_progress_/.test(r.postData() || '')) writes.push(JSON.parse(r.postData())); });
+  await openGeschichte(page, errors);
+  await expect(page.locator('[data-tile="auftraege"]')).toContainText('0/15 geübt');
+  await page.locator('[data-tile="auftraege"]').click();
+  await expect(page.locator('[data-auftrag]')).toHaveCount(15);
+  await page.locator('[data-ops-toggle]').click();
+  await expect(page.locator('text=Erläutere:')).toBeVisible();
+  await page.screenshot({ path: '/tmp/geschichte-auftraege.png', fullPage: true });
+  // Kelten-Auftrag 1: Eigenschaften der Metalle
+  await page.locator('[data-auftrag="a-m1"]').click();
+  await expect(page.locator('[data-op="herausarbeiten"]')).toContainText('Arbeite heraus');
+  await page.locator('[data-auf-text]').fill('Metall aus Erz, man kann es gießen und schmieden. Bronze ist Kupfer und Zinn.');
+  await page.locator('[data-auf-compare]').click();
+  await expect(page.locator('[data-auf-model]')).toContainText('Halsring');
+  await expect(page.locator('[data-auf-warn]')).toContainText('gegossen');
+  // erkannt: Erz, gießen/schmieden, Kupfer, Bronze → 4 von 6 vorab angehakt
+  await expect(page.locator('[data-auf-point][data-on="1"]')).toHaveCount(4);
+  await expect(page.locator('[data-auf-point="4"]')).toHaveAttribute('data-on', '0');
+  await page.locator('[data-auf-point="4"]').click();
+  await expect(page.locator('[data-auf-finish]')).toContainText('5 von 6');
+  await page.screenshot({ path: '/tmp/geschichte-auftrag-check.png', fullPage: true });
+  await page.locator('[data-auf-finish]').click();
+  await expect(page.locator('[data-auf-result]')).toContainText('5 von 6');
+  await expect(page.locator('[data-auf-result]')).toContainText('+5');
+  await expect(page.locator('[data-auftrag="a-m1"]')).toContainText('beste Runde 5/6');
+  await expect.poll(() => writes.some((w) => { const v = JSON.parse(w.value); return v.auf && v.auf['a-m1'] && v.auf['a-m1'].best === 5; }), { timeout: 5000 }).toBeTruthy();
+  // Zweiter Durchlauf am selben Tag: keine neuen Punkte
+  await page.locator('[data-auftrag="a-m1"]').click();
+  await expect(page.locator('[data-auf-text]')).toHaveValue(/Erz/);
+  await page.locator('[data-auf-compare]').click();
+  await page.locator('[data-auf-finish]').click();
+  await expect(page.locator('[data-auf-result]')).toContainText('einmal am Tag');
+  await page.locator('[data-back]').click();
+  await expect(page.locator('[data-tile="auftraege"]')).toContainText('1/15 geübt');
+  expect(errors).toEqual([]);
 });
 
 test('Geschichte: Drei Zeiten im Vergleich – Film, Übersicht, Zuordnen per Ziehen und Antippen', async ({ page }) => {
