@@ -54,7 +54,7 @@ var LEGACY_GOAL_SEC = 900;  // davor: 15 Minuten am Tag, ohne Bedingung
 // Vorbereitung auf Klassenarbeiten (NaWi, Musik, Geschichte) ist Lernzeit,
 // gehört aber zu keiner Sprache: Sie landet im Topf 'ka' und füllt im
 // Tagesziel die Bereiche auf, in denen noch Zeit fehlt (siehe dayGoalState).
-var KA_GAMES = {navi:1, musik:1, geschichte:1};
+var KA_GAMES = {navi:1, musik:1, geschichte:1, deutsch:1};
 function areaOfSession(s, runLang){
   if(!s) return null;
   if(s.game === 'grammatik') return 'grammatik';

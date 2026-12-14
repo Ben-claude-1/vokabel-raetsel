@@ -25,7 +25,7 @@ function KaHub({ player, onOpen, onExit }){
     <div style={{flex:1, padding:'12px 10px 30px'}}>
       <div style={{fontSize:12.5, color:G500, margin:'2px 4px 12px', lineHeight:1.45}}>Für jede Arbeit gibt es eine Geschichte mit Fragen, Spiele, Lernkarten und am Ende eine Probe-Klassenarbeit mit Note.</div>
       {list.map(function(s){
-        var days = kaDaysUntil(s.date), past = days<0;
+        var days = kaDaysUntil(s.date), past = days!==null && days<0;
         var pct = kaPct(s.id, player && player.id);
         return <button key={s.id} data-ka={s.id} onClick={function(){ onOpen(s); }}
           style={{width:'100%', display:'flex', alignItems:'center', gap:12, padding:'14px', marginBottom:12, borderRadius:16, border:'none', cursor:'pointer', textAlign:'left', touchAction:'manipulation',
@@ -33,7 +33,7 @@ function KaHub({ player, onOpen, onExit }){
           <span style={{fontSize:34}}>{s.icon}</span>
           <div style={{flex:1}}>
             <div style={{fontWeight:'bold', fontSize:15, color:'white'}}>{s.subject} – {s.topic}</div>
-            <div style={{fontSize:12, color:'rgba(255,255,255,0.88)'}}>{s.tentative ? '📅 Termin noch offen' : '📅 '+kaDateText(s.date)+' · '+dayText(days)}</div>
+            <div style={{fontSize:12, color:'rgba(255,255,255,0.88)'}}>{!s.date ? '✏️ Üben ohne Termin' : s.tentative ? '📅 Termin noch offen' : '📅 '+kaDateText(s.date)+' · '+dayText(days)}</div>
             {pct!=null&&<div style={{height:6, borderRadius:3, background:'rgba(255,255,255,0.25)', marginTop:6}}>
               <div style={{height:'100%', width:Math.min(100,pct)+'%', borderRadius:3, background:'white'}}/></div>}
             {pct!=null&&<div style={{fontSize:10.5, color:'rgba(255,255,255,0.8)', marginTop:2}}>{pct} % gelernt</div>}

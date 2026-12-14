@@ -53,7 +53,8 @@ var SCREEN_GAME = {
   satzvokabel:'satzvokabel',
   navi:'navi',
   musik:'musik',
-  geschichte:'geschichte'
+  geschichte:'geschichte',
+  deutsch:'deutsch'
 };
 
 function screenGame(screen){ return SCREEN_GAME[screen] || null; }
@@ -62,6 +63,7 @@ var GAME_META = {
   navi:{icon:'🫀',label:'NaWi'},
   musik:{icon:'🎵',label:'Musik'},
   geschichte:{icon:'🏺',label:'Geschichte'},
+  deutsch:{icon:'📘',label:'Deutsch'},
   leiterspiel:{icon:'🪜',label:'Leiterspiel'},
   vokabeltrainer:{icon:'📝',label:'Vokabeltrainer'},
   workout:{icon:'🏋️',label:'Workout'},
