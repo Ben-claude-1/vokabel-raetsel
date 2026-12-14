@@ -125,6 +125,87 @@ var K_SHEETS = [
   ]},
 ];
 
+// ─── Zusatzübungen (nicht von den Blättern) ─────────────────────────────────
+// Neue Sätze zu denselben Regeln, damit Emma nicht nur die bekannten Sätze
+// wiederholt. Hier mit deutscher Schreibung (ß). Eintrag = Text oder
+// [Text, Erklärung, Regel-ID (falls abweichend vom Blatt)].
+// Nicht im Druck-PDF (das enthält nur die Blätter).
+var K_EXTRA = [
+  {id:'xpaar', extra:true, page:'Extra', rule:'paar', title:'Wortpaare – neue Sätze', task:'Setze die Kommas an der richtigen Stelle.', items:[
+    'Nicht nur Emma, sondern auch ihr Bruder spielt gern Fußball.',
+    'Je mehr ich übe, desto besser werde ich.',
+    'Einerseits habe ich Hunger, andererseits ist das Essen noch nicht fertig.',
+    'Die Hausaufgaben waren teils leicht, teils schwer.',
+    'Der Pulli ist halb rot, halb blau.',
+    'Zum einen ist der Weg weit, zum anderen regnet es.',
+    'Je später der Abend, desto müder die Kinder.',
+    'Ob Regen, ob Sonne(,) ist mir egal.',
+    'Wir fahren nicht nur ans Meer, sondern auch in die Berge.',
+    'Je länger ich lese, umso spannender wird das Buch.',
+    'Einerseits mag ich Katzen, andererseits bin ich allergisch gegen sie.',
+    'Die Kinder waren teils begeistert, teils gelangweilt.',
+  ]},
+  {id:'xanrede', extra:true, page:'Extra', rule:'anrede', title:'Anreden – neue Sätze', task:'Setze die Kommas an der richtigen Stelle.', items:[
+    'Emma, kommst du bitte zum Essen?',
+    ['Kommst du bitte zum Essen, Emma?', 'Die Anrede steht am Ende – das Komma kommt davor.'],
+    ['Weißt du, Henry, wo meine Schuhe sind?', 'Die Anrede „Henry“ ist eingeschoben: Komma davor und danach.'],
+    'Liebe Oma, vielen Dank für das Geschenk!',
+    ['Hallo(,) Frau Weber, wie geht es Ihnen?', 'Nach „Hallo“ darf ein Komma stehen. Nach der Anrede „Frau Weber“ muss eins stehen.'],
+    'Ich habe dich lieb, Mama.',
+    'Papa, kannst du mir bei den Hausaufgaben helfen?',
+    'Wir müssen jetzt los, Kinder!',
+    ['Das, liebe Klasse, war eine tolle Leistung.', 'Die Anrede „liebe Klasse“ ist eingeschoben: Komma davor und danach.'],
+    'Herr Becker, darf ich das Fenster öffnen?',
+    ['Ich glaube, Lena, du hast recht.', 'Die Anrede „Lena“ ist eingeschoben und wird mit zwei Kommas abgetrennt.'],
+    ['Wir essen jetzt Kuchen.', 'Kein Komma: Der Kuchen wird nicht angesprochen, er wird gegessen.'],
+  ]},
+  {id:'xangabe', extra:true, page:'Extra', rule:'angabe', title:'Datum, Adresse, Buch – neue Sätze', task:'Setze die Kommas an der richtigen Stelle.', items:[
+    'Wir wohnen in Frankfurt, Gartenstraße 12.',
+    ['Wir wohnen in Frankfurt in der Gartenstraße 12.', 'Kein Komma: „in der“ verbindet die Teile der Adresse.'],
+    'Am Montag, dem 3. März(,) beginnt das Schulfest.',
+    ['Lies im Buch auf Seite 25 nach.', 'Kein Komma: „auf“ verbindet die Angabe.'],
+    'Lies im Deutschbuch, Seite 25(,) nach.',
+    'Das Konzert findet am Samstag, dem 20. Juni(,) statt.',
+    'Die Bücherei ist in Offenbach, Marktplatz 3.',
+    ['Die Bücherei ist in Offenbach am Marktplatz 3.', 'Kein Komma: „am“ verbindet die Teile der Adresse.'],
+    'Das Gedicht steht in unserem Lesebuch, Kapitel 4, Seite 112.',
+    ['Wir treffen uns am Freitag um 16 Uhr.', 'Kein Komma: „um 16 Uhr“ ist mit „um“ angeschlossen.'],
+    'Am Dienstag, dem 9. Mai(,) schreiben wir die Arbeit.',
+    'Herr Klein aus Mainz, Rosenweg 5(,) hat bei der Verlosung gewonnen.',
+  ]},
+  {id:'xteil', extra:true, page:'Extra', rule:'teil', title:'Teilsätze – neue Sätze', task:'Setze die Kommas an der richtigen Stelle.', items:[
+    ['Ich bleibe zu Hause, weil ich krank bin.', '„weil ich krank bin“ ist ein Nebensatz (Verb „bin“).'],
+    ['Als es klingelte, rannten alle Kinder auf den Hof.', '„Als es klingelte“ ist ein Nebensatz und steht vorne – danach Komma.'],
+    ['Ich weiß nicht, ob morgen Sport ausfällt.', '„ob morgen Sport ausfällt“ ist ein indirekter Fragesatz.'],
+    ['Mama sagt, dass wir um acht ins Bett müssen.', '„dass wir … müssen“ ist ein Nebensatz: Was sagt Mama?'],
+    ['Das ist der Hund, der immer so laut bellt.', '„der immer so laut bellt“ ist ein Relativsatz.'],
+    ['Das Buch, das du mir geschenkt hast, ist super spannend.', 'Der Relativsatz „das du mir geschenkt hast“ ist eingeschoben: Komma davor und danach.'],
+    ['Wenn es morgen schneit, bauen wir einen Schneemann.', '„Wenn es morgen schneit“ ist ein Nebensatz (Bedingung).'],
+    ['Obwohl ich müde war, habe ich weitergelesen.', '„Obwohl ich müde war“ ist ein Nebensatz (Gegengrund).'],
+    ['Wir warten, bis der Bus kommt.', '„bis der Bus kommt“ ist ein Nebensatz (Zeit).'],
+    ['Ich spiele Klavier(,) und meine Schwester singt.', 'Zwei Hauptsätze mit „und“: Das Komma darf stehen, muss aber nicht.'],
+    ['Henry lacht, Emma kichert.', 'Zwei Hauptsätze ohne „und“ – dazwischen muss ein Komma stehen.'],
+    ['Nachdem wir gegessen hatten, spielten wir Karten.', '„Nachdem wir gegessen hatten“ ist ein Nebensatz (Zeit).'],
+    ['Er fragt, wann die Ferien beginnen.', '„wann die Ferien beginnen“ ist ein indirekter Fragesatz.'],
+    ['Damit ich nichts vergesse, schreibe ich mir alles auf.', '„Damit ich nichts vergesse“ ist ein Nebensatz (Zweck).'],
+    ['Die Lehrerin, die neu an unserer Schule ist, heißt Frau Sommer.', 'Der Relativsatz „die neu an unserer Schule ist“ ist eingeschoben: Komma davor und danach.'],
+  ]},
+  {id:'xkein', extra:true, page:'Extra', rule:'kein', title:'Komma oder nicht?', task:'Setze Kommas nur dort, wo sie hingehören. Manche Sätze brauchen keins!', items:[
+    ['Wegen der Hitze haben wir hitzefrei.', 'Kein Komma: „Wegen der Hitze“ hat kein eigenes Verb.'],
+    ['Weil es so heiß ist, haben wir hitzefrei.', '„Weil es so heiß ist“ hat ein eigenes Verb („ist“) – das ist ein Nebensatz.', 'teil'],
+    ['Nach der Schule gehe ich zum Schwimmen.', 'Kein Komma: „Nach der Schule“ hat kein eigenes Verb.'],
+    ['Nachdem die Schule aus ist, gehe ich zum Schwimmen.', '„Nachdem die Schule aus ist“ ist ein Nebensatz mit Verb („ist“).', 'teil'],
+    ['Trotz des Regens spielten wir draußen.', 'Kein Komma: „Trotz des Regens“ hat kein eigenes Verb.'],
+    ['Obwohl es regnete, spielten wir draußen.', '„Obwohl es regnete“ ist ein Nebensatz mit Verb („regnete“).', 'teil'],
+    ['Vor dem Essen wasche ich mir die Hände.', 'Kein Komma: „Vor dem Essen“ hat kein eigenes Verb.'],
+    ['Bevor ich esse, wasche ich mir die Hände.', '„Bevor ich esse“ ist ein Nebensatz mit Verb („esse“).', 'teil'],
+    ['Mit einem lauten Knall platzte der Luftballon.', 'Kein Komma: „Mit einem lauten Knall“ ist nur ein Satzglied.'],
+    ['Am Ende des langen und anstrengenden Schultags war ich total müde.', 'Kein Komma – auch wenn der Anfang lang ist: Er hat kein eigenes Verb.'],
+    ['Beim Lesen im Bett schlafe ich oft ein.', 'Kein Komma: „Beim Lesen im Bett“ hat kein eigenes Verb.'],
+    ['Wenn ich im Bett lese, schlafe ich oft ein.', '„Wenn ich im Bett lese“ ist ein Nebensatz mit Verb („lese“).', 'teil'],
+  ]},
+];
+
 // Erklärungen für das gemischte Blatt (Teilsätze), Index = Satznummer − 1.
 var WHY_S19 = {
   0:'„Weil mir langweilig war“ ist ein Nebensatz (Verb „war“). Er steht vorne – danach kommt das Komma.',
@@ -199,14 +280,16 @@ function plainText(src, withSolution){
 
 // Alle Übungssätze mit stabiler ID (Blatt + Nummer).
 var K_ITEMS = [];
-K_SHEETS.forEach(function(s){
-  s.items.forEach(function(t, i){
-    K_ITEMS.push({id:s.id+'-'+(i+1), sheet:s.id, nr:i+1, rule:s.rule, t:t, why: s.id==='s19' ? WHY_S19[i] : null});
+var K_ALL_SHEETS = K_SHEETS.concat(K_EXTRA);
+K_ALL_SHEETS.forEach(function(s){
+  s.items.forEach(function(e, i){
+    var a = Array.isArray(e) ? e : [e];
+    K_ITEMS.push({id:s.id+'-'+(i+1), sheet:s.id, nr:i+1, rule:a[2]||s.rule, t:a[0], why: a[1] || (s.id==='s19' ? WHY_S19[i] : null)});
   });
 });
 function itemById(id){ for(var i=0;i<K_ITEMS.length;i++) if(K_ITEMS[i].id===id) return K_ITEMS[i]; return null; }
 function ruleById(id){ for(var i=0;i<K_RULES.length;i++) if(K_RULES[i].id===id) return K_RULES[i]; return null; }
-function sheetById(id){ for(var i=0;i<K_SHEETS.length;i++) if(K_SHEETS[i].id===id) return K_SHEETS[i]; return null; }
+function sheetById(id){ for(var i=0;i<K_ALL_SHEETS.length;i++) if(K_ALL_SHEETS[i].id===id) return K_ALL_SHEETS[i]; return null; }
 
 // Standard-Erklärung, wenn der Satz keine eigene hat.
 function whyText(item){
@@ -242,7 +325,7 @@ function gradeSentence(src, set){
 // Nur Sätze, in denen mindestens ein Pflicht-Komma steht; Antwort = Regel
 // des Blatts. Für das Teilsatz-Blatt fragen wir „Teilsätze“.
 function ruleQuizPool(){
-  return K_ITEMS.filter(function(it){ return parseSentence(it.t).some(function(x){ return x.sol==='req'; }) && it.t.length < 120; });
+  return K_ITEMS.filter(function(it){ return it.rule!=='kein' && parseSentence(it.t).some(function(x){ return x.sol==='req'; }) && it.t.length < 120; });
 }
 
 // ─── Fortschritt ─────────────────────────────────────────────────────────────
@@ -254,7 +337,7 @@ function kProgress(p){
   var solved = K_ITEMS.filter(function(it){ return ((p.it||{})[it.id]||{}).ok > 0; }).length;
   var pct = Math.round(solved / K_ITEMS.length * 100);
   var bySheet = {};
-  K_SHEETS.forEach(function(s){
+  K_ALL_SHEETS.forEach(function(s){
     var ids = K_ITEMS.filter(function(it){ return it.sheet===s.id; });
     var ok = ids.filter(function(it){ return ((p.it||{})[it.id]||{}).ok > 0; }).length;
     bySheet[s.id] = {ok:ok, n:ids.length};
@@ -287,7 +370,7 @@ function capPoints(p, pts){
 }
 
 export {
-  K_ITEMS, K_RULES, K_SHEETS, DAY_CAP,
+  K_ALL_SHEETS, K_EXTRA, K_ITEMS, K_RULES, K_SHEETS, DAY_CAP,
   capPoints, emptyProgress, gradeSentence, itemById, kProgress, parseSentence, pickMix, plainText,
   recordItem, ruleById, ruleQuizPool, sheetById, today, whyText,
 };

@@ -34,7 +34,7 @@ test('Deutsch: Kommaregeln – Regeln und Arbeitsblatt S. 13', async ({ page }) 
   await page.locator('[data-back]').click();
 
   await page.locator('[data-d-go="sheets"]').click();
-  await expect(page.locator('[data-sheet]')).toHaveCount(4);
+  await expect(page.locator('[data-sheet]')).toHaveCount(9);
   await page.locator('[data-sheet="s13"]').click();
   // Satz 1: „Mortimer, komm doch zu meinem Geburtstag.“ – erst ohne Komma prüfen → falsch
   const s = page.locator('[data-sentence="s13-1"]');
@@ -109,5 +109,29 @@ test('Deutsch: Satz ohne Komma, Lösung zeigen, Mix, Welche Regel, eigene Sätze
   await page.locator('[data-own-input]').fill('Lisa, kommst du heute mit ins Kino?');
   await page.locator('[data-own-save]').click();
   await expect(page.locator('text=Lisa, kommst du heute mit ins Kino?')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('Deutsch: Zusatzübung „Komma oder nicht?“', async ({ page }) => {
+  const errors = [];
+  await blockWrites(page);
+  await openDeutsch(page, errors);
+  await page.locator('[data-d-go="sheets"]').click();
+  await expect(page.locator('text=Zusatzübungen')).toBeVisible();
+  await page.locator('[data-sheet="xkein"]').click();
+  // Satz 1: „Wegen der Hitze haben wir hitzefrei.“ – kein Komma
+  await expect(page.locator('[data-sentence="xkein-1"]')).toContainText('Hitze');
+  await page.locator('[data-d-check]').click();
+  await expect(page.locator('[data-result="ok"]')).toContainText('kein eigenes Verb');
+  await page.locator('[data-d-next]').click();
+  // Satz 2: „Weil es so heiß ist, haben wir hitzefrei.“ – Komma nach „ist“
+  const s2 = page.locator('[data-sentence="xkein-2"]');
+  await page.locator('[data-d-check]').click();
+  await expect(page.locator('[data-result="bad"]')).toContainText('1 Komma fehlt');
+  await page.locator('[data-d-retry]').click();
+  await s2.locator('[data-gap="4"]').click();
+  await page.locator('[data-d-check]').click();
+  await expect(page.locator('[data-result="ok"]')).toBeVisible();
+  await page.screenshot({ path: '/tmp/deutsch-extra.png' });
   expect(errors).toEqual([]);
 });

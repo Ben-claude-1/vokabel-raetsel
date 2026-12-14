@@ -8,7 +8,7 @@
 //   ✍️ Eigene Sätze    „Bilde drei Sätze …“ von den Blättern, mit Regel
 // Inhalte und Logik: core/deutsch-komma.js.
 import {
-  K_ITEMS, K_RULES, K_SHEETS, DAY_CAP,
+  K_EXTRA, K_ITEMS, K_RULES, K_SHEETS, DAY_CAP,
   capPoints, dLoad, dSave, emptyProgress, gradeSentence, kProgress, parseSentence, pickMix, plainText,
   recordItem, ruleById, ruleQuizPool, sheetById, today, whyText,
 } from '../core/deutsch-komma.js';
@@ -57,7 +57,7 @@ function KommaMenu({ p, go }){
   var day = p.day && p.day.d===today() ? p.day.pts : 0;
   var items = [
     ['rules', '📘', 'Die Regeln', 'Alle Kommaregeln der Blätter mit Beispielen'],
-    ['sheets', '📝', 'Arbeitsblätter', 'Dieselben Aufgaben wie auf Papier: Kommas setzen und prüfen'],
+    ['sheets', '📝', 'Arbeitsblätter', 'Aufgaben wie auf Papier plus Zusatzübungen mit neuen Sätzen'],
     ['mix', '🔀', 'Gemischte Runde', MIX_N+' Sätze durcheinander – zuerst die, die noch nicht saßen'],
     ['which', '🤔', 'Welche Regel?', 'Warum steht hier ein Komma? Die passende Regel finden'],
     ['own', '✍️', 'Eigene Sätze', 'Bilde selbst Sätze zu einer Regel'],
@@ -127,7 +127,7 @@ function SentenceTask({ item, onResult, showRule }){
   }
   var rule = ruleById(item.rule);
   return <div data-sentence={item.id}>
-    {showRule && rule && <div style={{fontSize:11.5, color:G400, marginBottom:4}}>{rule.icon} {rule.title} · S. {sheetById(item.sheet).page}</div>}
+    {showRule && rule && <div style={{fontSize:11.5, color:G400, marginBottom:4}}>{rule.icon} {rule.title} · {sheetById(item.sheet).extra ? 'Zusatzübung' : 'S. '+sheetById(item.sheet).page}</div>}
     <div style={card({fontSize:18, lineHeight:2.3, padding:'12px 10px', userSelect:'none', WebkitUserSelect:'none'})}>
       {words.map(function(x, i){
         var m = res ? res.marks[i] : '';
@@ -194,21 +194,25 @@ function useRecorder(update, award){
 }
 
 // ─── Arbeitsblätter ──────────────────────────────────────────────────────────
+function SheetTile({ s, b, go }){
+  var r = ruleById(s.rule);
+  return <button data-sheet={s.id} onClick={function(){ go('sheet', s.id); }} style={tile()}>
+    <span style={{fontSize:24}}>{s.extra ? '➕' : r.icon}</span>
+    <span style={{flex:1}}>
+      <b style={{fontSize:14.5, color:G900}}>{s.extra ? '' : 'S. '+s.page+' · '}{s.title}</b>
+      <div style={{fontSize:12, color:G500}}>{b.ok} von {b.n} Sätzen richtig{b.ok===b.n?' ✅':''}</div>
+      {bar(b.ok/b.n*100, b.ok===b.n?GR:C1)}
+    </span>
+  </button>;
+}
 function SheetsScreen({ p, go }){
   var pr = kProgress(p);
   return <div>
     <div style={{fontSize:12.5, color:G500, margin:'0 4px 10px', lineHeight:1.45}}>Genau die Sätze aus deinen Blättern „Kommata“. Erst die Regel lesen, dann die Kommas setzen.</div>
-    {K_SHEETS.map(function(s){
-      var b = pr.bySheet[s.id], r = ruleById(s.rule);
-      return <button key={s.id} data-sheet={s.id} onClick={function(){ go('sheet', s.id); }} style={tile()}>
-        <span style={{fontSize:24}}>{r.icon}</span>
-        <span style={{flex:1}}>
-          <b style={{fontSize:14.5, color:G900}}>S. {s.page} · {s.title}</b>
-          <div style={{fontSize:12, color:G500}}>{b.ok} von {b.n} Sätzen richtig{b.ok===b.n?' ✅':''}</div>
-          {bar(b.ok/b.n*100, b.ok===b.n?GR:C1)}
-        </span>
-      </button>;
-    })}
+    {K_SHEETS.map(function(s){ return <SheetTile key={s.id} s={s} b={pr.bySheet[s.id]} go={go}/>; })}
+    <div style={{fontSize:12, fontWeight:'bold', color:G500, margin:'16px 4px 4px', textTransform:'uppercase', letterSpacing:0.5}}>Zusatzübungen</div>
+    <div style={{fontSize:12.5, color:G500, margin:'0 4px 10px', lineHeight:1.45}}>Neue Sätze zu denselben Regeln – damit du nicht nur die bekannten Sätze übst.</div>
+    {K_EXTRA.map(function(s){ return <SheetTile key={s.id} s={s} b={pr.bySheet[s.id]} go={go}/>; })}
   </div>;
 }
 function SheetScreen({ id, p, update, award }){
