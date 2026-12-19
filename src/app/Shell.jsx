@@ -449,7 +449,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
           <button onClick={onLogout} style={{background:'rgba(255,255,255,0.15)',border:'none',color:'white',padding:'4px 10px',borderRadius:8,cursor:'pointer',fontSize:11,touchAction:'manipulation'}}>Abmelden</button>
         </div>
 
-        {!isAdmin&&<GoalTracker player={player} onInfo={setGoalInfo}/>}
+        {!isAdmin&&<GoalTracker silent player={player} onInfo={setGoalInfo}/>}
         <div style={{flex:1,overflowY:'auto',padding:'12px 10px 70px'}}>
           {screen==='home'&&(<div>
             <div style={{background:'linear-gradient(135deg,'+T+'22,'+T+'08)',borderRadius:16,padding:16,marginBottom:14,border:'1px solid '+T+'22'}}>
@@ -747,7 +747,7 @@ function App() {
     </div>
   );
 
-  return <Shell key={player.id+':'+refreshKey} onRefresh={handleRefresh} tailInfo={tailInfo} onSwitch={handleSwitch} player={player} setPlayer={setPlayer} chapters={chapters} setChapters={setChapters} allUsers={allUsers} setAllUsers={setAllUsers} allCategories={allCategories} setAllCategories={setAllCategories} onLogout={handleLogout}/>;
+  return <React.Fragment>{!player.is_admin&&<GoalTracker key={'goal'+player.id} player={player}/>}<Shell key={player.id+':'+refreshKey} onRefresh={handleRefresh} tailInfo={tailInfo} onSwitch={handleSwitch} player={player} setPlayer={setPlayer} chapters={chapters} setChapters={setChapters} allUsers={allUsers} setAllUsers={setAllUsers} allCategories={allCategories} setAllCategories={setAllCategories} onLogout={handleLogout}/></React.Fragment>;
 }
 
 export { ScopeSwitcher, Shell, App };

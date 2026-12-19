@@ -108,7 +108,7 @@ function RegisterScreen({ onRegister, onBack }) {
 }
 
 function GoalToast({ msg, emoji, onClose }) {
-  useEffect(function(){ var t=setTimeout(onClose,5000); return function(){clearTimeout(t);}; },[]);
+  useEffect(function(){ var t=setTimeout(onClose,9000); return function(){clearTimeout(t);}; },[]);
   return (
     <div onClick={onClose} style={{position:'fixed',bottom:76,left:'50%',transform:'translateX(-50%)',
       background:'linear-gradient(135deg,#059669,#10b981)',color:'white',borderRadius:20,
@@ -121,7 +121,10 @@ function GoalToast({ msg, emoji, onClose }) {
   );
 }
 
-function GoalTracker({ player, onInfo }) {
+// silent: nur Kennzahlen für die Startseite liefern (kein Toast, kein Schreiben).
+// Die Toasts kommen von einem eigenen, immer eingehängten GoalTracker (App),
+// damit sie auch mitten im Spiel erscheinen — nicht erst zurück auf der Startseite.
+function GoalTracker({ player, onInfo, silent }) {
   var [toasts, setToasts] = useState([]);
   var streakKey = 'goal_streak_'+(player&&player.id||'x');
   var shownKey  = 'goal_shown_' +(player&&player.id||'x');
@@ -148,6 +151,7 @@ function GoalTracker({ player, onInfo }) {
       var shown={};  try{shown =JSON.parse(localStorage.getItem(shownKey)||'{}');}catch(e){}
       var best = Math.max(stored.best||0, streak);
       var newToasts=[];
+      if(!silent){
       if(dayCounts(today, heute, areas) && shown.dailyDate!==today){
         shown.dailyDate=today;
         newToasts.push({id:'daily',emoji:'🎯',msg:'Super gemacht! Dein Tagesziel hast du erreicht!'});
@@ -163,6 +167,7 @@ function GoalTracker({ player, onInfo }) {
       }
       localStorage.setItem(streakKey,JSON.stringify({current:streak,best:best}));
       localStorage.setItem(shownKey, JSON.stringify(shown));
+      }
       if(onInfo) onInfo({current:streak,best:best,todaySec:todaySec,tag:heute});
       if(newToasts.length>0) setToasts(function(prev){
         return prev.concat(newToasts.filter(function(n){return !prev.find(function(p){return p.id===n.id;});}));
@@ -172,7 +177,7 @@ function GoalTracker({ player, onInfo }) {
 
   useEffect(function(){
     check();
-    var iv=setInterval(check,60000);
+    var iv=setInterval(check,silent?60000:30000);
     return function(){clearInterval(iv);};
   },[player&&player.id]);
 
