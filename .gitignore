@@ -24,3 +24,6 @@ chart*.png
 
 # Wissensdatenbank Schule (Noten, Arbeiten, Fotos – privat)
 /wissen/
+
+# Export für Roblox (Emmas Wortschatz – privat)
+/export/
