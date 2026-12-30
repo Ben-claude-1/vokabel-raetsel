@@ -38,6 +38,7 @@ const NaviApp = React.lazy(function(){ return import('../ui/navi.jsx').then(func
 const MusikApp = React.lazy(function(){ return import('../ui/musik.jsx').then(function(m){ return {default:m.MusikApp}; }); });
 const GeschichteApp = React.lazy(function(){ return import('../ui/geschichte.jsx').then(function(m){ return {default:m.GeschichteApp}; }); });
 const DeutschApp = React.lazy(function(){ return import('../ui/deutsch.jsx').then(function(m){ return {default:m.DeutschApp}; }); });
+const WdhApp = React.lazy(function(){ return import('../ui/wdh.jsx').then(function(m){ return {default:m.WdhApp}; }); });
 const AdventApp = React.lazy(function(){ return import('../ui/advent.jsx').then(function(m){ return {default:m.AdventApp}; }); });
 const VokabelpaareReview = React.lazy(function(){ return import('../ui/swipegames.jsx').then(function(m){ return {default:m.VokabelpaareReview}; }); });
 
@@ -104,6 +105,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
     if(location.hash==='#geschichte' && kaAllowed(player)) return 'geschichte';
     if(location.hash==='#deutsch' && kaAllowed(player)) return 'deutsch';
     if(location.hash==='#klassenarbeiten' && kaAllowed(player)) return 'ka_hub';
+    if(location.hash==='#wdh' && kaAllowed(player)) return 'wdh';
     if(location.hash==='#advent' && adventActive(player)) return 'advent';
     return 'home';
   });
@@ -288,7 +290,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
   // (#nawi, #musik, …) werden dabei aus der Adresse genommen, damit ein
   // Neuladen nicht wieder im Fach landet.
   function clearKaHash(){
-    if(/^#(navi|nawi|lernkarten|musik|geschichte|deutsch|klassenarbeiten|advent)$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
+    if(/^#(navi|nawi|lernkarten|musik|geschichte|deutsch|klassenarbeiten|advent|wdh)$/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search);
   }
   function exitKa(){ clearKaHash(); go('ka_hub'); }
 
@@ -404,6 +406,11 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
       <DeutschApp player={player} onUpdateScore={handleUpdateScore} onExit={exitKa}/>
     </React.Suspense>;
   }
+  if(screen==='wdh'){
+    return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
+      <WdhApp player={player} onUpdateScore={handleUpdateScore} onExit={function(){ clearKaHash(); go('home'); }}/>
+    </React.Suspense>;
+  }
   if(screen==='advent'){
     return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
       <AdventApp player={player} onUpdateScore={handleUpdateScore} onExit={function(){ clearKaHash(); go('home'); }}/>
@@ -485,6 +492,14 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
                 <span style={{color:'white',fontSize:20}}>›</span>
               </button>;
             })()}
+            {kaAllowed(player)&&<button data-wdh-tile="1" onClick={function(){go('wdh');}} style={{width:'100%',display:'flex',alignItems:'center',gap:12,padding:'14px',marginBottom:14,borderRadius:16,border:'none',cursor:'pointer',textAlign:'left',touchAction:'manipulation',background:'linear-gradient(135deg,#0369a1,#0c4a6e)',boxShadow:'0 4px 14px rgba(3,105,161,0.35)'}}>
+              <span style={{fontSize:34}}>📖</span>
+              <div style={{flex:1}}>
+                <div style={{fontWeight:'bold',fontSize:15,color:'white'}}>Wiederholung &amp; Geschichten</div>
+                <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>🇬🇧 🇪🇸 Schwierige Vokabeln und Kurzgeschichten mit Fragen</div>
+              </div>
+              <span style={{color:'white',fontSize:20}}>›</span>
+            </button>}
             <Tagesaufgaben player={player}
               reviewDue={reviewInfo.locked} refreshKey={homeVisits}
               onGo={function(s, lang){ if(lang) switchLang(lang); go(s); }} onReward={handleUpdateScore}/>

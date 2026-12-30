@@ -54,7 +54,8 @@ var SCREEN_GAME = {
   navi:'navi',
   musik:'musik',
   geschichte:'geschichte',
-  deutsch:'deutsch'
+  deutsch:'deutsch',
+  wdh:'wdh'
 };
 
 function screenGame(screen){ return SCREEN_GAME[screen] || null; }
@@ -64,6 +65,7 @@ var GAME_META = {
   musik:{icon:'🎵',label:'Musik'},
   geschichte:{icon:'🏺',label:'Geschichte'},
   deutsch:{icon:'📘',label:'Deutsch'},
+  wdh:{icon:'📖',label:'Wiederholung & Geschichten'},
   leiterspiel:{icon:'🪜',label:'Leiterspiel'},
   vokabeltrainer:{icon:'📝',label:'Vokabeltrainer'},
   workout:{icon:'🏋️',label:'Workout'},
