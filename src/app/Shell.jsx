@@ -347,7 +347,9 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
       ? 'Pause bis '+(reviewInfo.pausedUntil||'').split('-').reverse().join('.')+
         (reviewInfo.policy&&reviewInfo.policy.pauseNote ? ' ('+reviewInfo.policy.pauseNote+')' : '')+
         ' — üben kannst du trotzdem'
-      : 'Gelerntes festigen · Punkte pro Lauf';
+      : reviewInfo.dueCount>0
+        ? reviewInfo.dueCount+' gelernte Wörter sind fällig · bringt die meisten Punkte'
+        : 'Gelerntes festigen · Punkte pro Lauf';
 
   function renderContent() {
     if(screen==='vocab_trainer'&&screenData) return <VokabelTrainer words={screenData} player={player} onDone={function(){go('learn');}} title="Vokabeln" lang={scope&&scope.language}/>;

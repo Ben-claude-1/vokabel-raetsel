@@ -497,7 +497,7 @@ function genSchritt(){
     var n1 = noteStr(l1, 4, acc1), n2 = noteStr(l2, o2, acc2);
     var a = baseName(l1,acc1), b = baseName(l2,acc2);
     if(['eis','his','fes','ces'].indexOf(a)>=0 || ['eis','his','fes','ces'].indexOf(b)>=0) continue;
-    return {id:'gs-'+a+b, topic:'schritt', t:'mc', q:a+' – '+b+': Ganztonschritt oder Halbtonschritt?', fig:{keys:[n1,n2]},
+    return {id:'gs-'+a+b, topic:'schritt', t:'mc', q:a+' – '+b+': Ganztonschritt oder Halbtonschritt?',
       o:['Ganztonschritt','Halbtonschritt'], a:want===2?0:1, keepOrder:true,
       x:a+' – '+b+(want===2?' ist ein Ganztonschritt: Dazwischen liegt noch eine Taste.':' ist ein Halbtonschritt: direkt benachbarte Tasten.'), play:[n1, n2]};
   }
