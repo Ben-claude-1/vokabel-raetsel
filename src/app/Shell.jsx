@@ -408,7 +408,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
   }
   if(screen==='wdh'){
     return <React.Suspense fallback={<div style={{textAlign:'center',padding:40,color:'#9ca3af',fontSize:13}}>Lade…</div>}>
-      <WdhApp player={player} onUpdateScore={handleUpdateScore} onExit={function(){ clearKaHash(); go('home'); }}/>
+      <WdhApp player={player} chapters={chapters} onUpdateScore={handleUpdateScore} onExit={function(){ clearKaHash(); go('home'); }}/>
     </React.Suspense>;
   }
   if(screen==='advent'){
@@ -496,7 +496,7 @@ function Shell({ player, setPlayer, chapters, setChapters, allUsers, setAllUsers
               <span style={{fontSize:34}}>📖</span>
               <div style={{flex:1}}>
                 <div style={{fontWeight:'bold',fontSize:15,color:'white'}}>Wiederholung &amp; Geschichten</div>
-                <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>🇬🇧 🇪🇸 Schwierige Vokabeln und Kurzgeschichten mit Fragen</div>
+                <div style={{fontSize:12,color:'rgba(255,255,255,0.85)'}}>🇬🇧 🇪🇸 Jeden Tag 10 neue Wörter, dazu Kurzgeschichten</div>
               </div>
               <span style={{color:'white',fontSize:20}}>›</span>
             </button>}

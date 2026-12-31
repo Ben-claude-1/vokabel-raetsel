@@ -5,7 +5,6 @@
 // zuerst“. Die Geschichten benutzen möglichst viele davon.
 
 var DAY_CAP = 60;
-var ROUND_N = 12;
 
 // Englisch: [Wort, Deutsch] bzw. für unregelmäßige Verben [Grundform, Deutsch, simple past]
 var EN_WORDS = [
@@ -221,38 +220,15 @@ function judge(typed, solution){
 function shown(solution){ return String(solution).split('|')[0]; }
 
 // ─── Fortschritt ─────────────────────────────────────────────────────────────
-// w[lang:Wort] = {n: richtig in Folge (erster Versuch), f: Fehler, ts}
+// r[lang:Wort] = Stand in der täglichen Wiederholung, siehe core/wdhplan.js
 // st[id] = {best, runs}
-function emptyProgress(){ return {v:1, ts:0, w:{}, st:{}, day:{d:'', pts:0}}; }
+function emptyProgress(){ return {v:1, ts:0, r:{}, st:{}, day:{d:'', pts:0}}; }
 function today(){ var d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
 function wordKey(lang, w){ return lang+':'+w[0]; }
-function recordWord(p, key, ok){
-  var old = p.w[key] || {n:0, f:0};
-  var w = Object.assign({}, p.w);
-  w[key] = {n: ok ? old.n+1 : 0, f: old.f + (ok ? 0 : 1), ts: Date.now()};
-  return Object.assign({}, p, {w:w});
-}
-// Sicher = zweimal in Folge im ersten Versuch richtig.
-function sureCount(p, lang){
-  return WORDS[lang].filter(function(w){ var r = p.w[wordKey(lang, w)]; return r && r.n >= 2; }).length;
-}
-// Runde: zuletzt falsche zuerst, dann neue (schwierigste zuerst), dann einmal
-// richtige, zuletzt sichere (die am längsten nicht dran waren).
-function pickRound(p, lang, n){
-  function rank(w){
-    var r = p.w[wordKey(lang, w)];
-    if(!r) return 1;
-    return r.n === 0 ? 0 : r.n === 1 ? 2 : 3;
-  }
-  return WORDS[lang].map(function(w, i){ var r = p.w[wordKey(lang, w)]; return {w:w, k:rank(w), ts:(r && r.ts) || 0, i:i}; })
-    .sort(function(a, b){ return a.k - b.k || a.ts - b.ts || a.i - b.i; })
-    .slice(0, n).map(function(x){ return x.w; })
-    .map(function(w){ return {w:w, r:Math.random()}; }).sort(function(a, b){ return a.r - b.r; }).map(function(x){ return x.w; });
-}
 function capPoints(p, pts){
   var day = p.day && p.day.d === today() ? p.day : {d:today(), pts:0};
   var give = Math.max(0, Math.min(pts, DAY_CAP - day.pts));
   return {give:give, p:Object.assign({}, p, {day:{d:day.d, pts:day.pts + give}})};
 }
 
-export { DAY_CAP, ROUND_N, STORIES, WORDS, capPoints, emptyProgress, judge, pickRound, recordWord, shown, sureCount, today, wordKey };
+export { DAY_CAP, STORIES, WORDS, capPoints, emptyProgress, judge, shown, today, wordKey };

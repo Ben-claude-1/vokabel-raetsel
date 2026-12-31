@@ -1,14 +1,17 @@
-// Wiederholung & Geschichten: schwierige Vokabeln schreiben und Kurzgeschichten
-// lesen mit Fragen dazu. Inhalte und Logik: core/wdh.js.
+// Wiederholung & Geschichten: tägliche Wiederholung mit Töpfen (core/wdhplan.js)
+// und Kurzgeschichten mit Fragen (core/wdh.js).
 import { sbGet } from '../core/api.js';
-import { HW_POST, SB_URL } from '../core/config.js';
-import { CREDIT, logWordEvent, tallyAnswer } from '../core/leitner.js';
+import { HG, HW_POST, SB_URL } from '../core/config.js';
+import { CREDIT, logWordEvent, lsGetRunsForPlayer, tallyAnswer } from '../core/leitner.js';
 import { useEffect, useRef, useState } from '../core/react.js';
+import { runScope } from '../core/scope.js';
 import { G200, G400, G500, G700, G900, GR, RE } from '../core/theme.js';
 import { speak } from '../core/tts.js';
+import { DAY_CAP, STORIES, capPoints, emptyProgress, judge, shown, today } from '../core/wdh.js';
 import {
-  DAY_CAP, ROUND_N, STORIES, WORDS, capPoints, emptyProgress, judge, pickRound, recordWord, shown, sureCount, today, wordKey,
-} from '../core/wdh.js';
+  BOXES, NEW_PER_DAY, boxLists, isDue, isOpen, judgeEntry, mergeRecs, planToday, poolEntries, recordMiss, recordRight, recordWritten, solution, todayPlan, whenText,
+} from '../core/wdhplan.js';
+import { parseData } from '../core/words.js';
 
 var C1 = '#0369a1', C2 = '#0c4a6e', GOLD = '#f59e0b', ORANGE = '#c2410c';
 var LANGS = [['en', '🇬🇧', 'Englisch'], ['es', '🇪🇸', 'Spanisch']];
@@ -18,26 +21,51 @@ function btn(bg, col, extra){ return Object.assign({background:bg, color:col, bo
 var INPUT = {width:'100%', boxSizing:'border-box', fontSize:17, padding:'11px 12px', borderRadius:10, border:'2px solid '+G200, marginBottom:8};
 var NOAUTO = {autoComplete:'off', autoCorrect:'off', autoCapitalize:'off', spellCheck:false};
 
-// ─── Speichern (localStorage + settings-Tabelle, neuere ts gewinnt) ──────────
+// ─── Speichern (localStorage + settings-Tabelle) ─────────────────────────────
 function lsKey(pid){ return 'wdh_progress_'+pid; }
+// Liefert {p, online}. Ist der Server nicht erreichbar, wird nur auf dem Gerät
+// gespeichert — sonst überschriebe ein leerer Stand den Fortschritt von Wochen.
 function load(pid){
   var local = null;
   try { local = JSON.parse(localStorage.getItem(lsKey(pid))||'null'); } catch(e){}
-  return sbGet('settings', 'key=eq.'+lsKey(pid)+'&select=value').then(function(d){
-    var remote = null;
-    if(Array.isArray(d) && d[0]){ try { remote = JSON.parse(d[0].value); } catch(e){} }
+  return fetch(SB_URL+'/rest/v1/settings?key=eq.'+lsKey(pid)+'&select=value', {headers:HG, mode:'cors', credentials:'omit', cache:'no-store'}).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(d){
+    var remote = d && d[0] ? JSON.parse(d[0].value) : null;
     var best = (remote && (!local || (remote.ts||0) >= (local.ts||0))) ? remote : local;
-    return Object.assign(emptyProgress(), best || {});
-  }).catch(function(){ return Object.assign(emptyProgress(), local || {}); });
+    return {online:true, p:Object.assign(emptyProgress(), best||{}, {r:mergeRecs((remote||{}).r, (local||{}).r)})};
+  }).catch(function(e){
+    if(!local) throw e;
+    return {online:false, p:Object.assign(emptyProgress(), local)};
+  });
 }
-function save(pid, p){
+function save(pid, p, online){
   var data = Object.assign({}, p, {ts: Date.now()});
   try { localStorage.setItem(lsKey(pid), JSON.stringify(data)); } catch(e){}
+  if(!online) return;
+  // Ohne keepalive: das ist auf 64 KB begrenzt, der Stand wächst mit jedem Wort.
   fetch(SB_URL+'/rest/v1/settings', {
     method:'POST', headers:Object.assign({}, HW_POST, {'Prefer':'resolution=merge-duplicates,return=minimal'}),
     body:JSON.stringify({key:lsKey(pid), value:JSON.stringify(data), updated_at:new Date().toISOString()}),
-    mode:'cors', credentials:'omit', keepalive:true
+    mode:'cors', credentials:'omit'
   }).catch(function(){});
+}
+// Nachschub aus dem Leiterspiel: Klasse-6-Wörter, die schon geübt wurden
+// (Topf 6 zuerst, Topf 1 noch nicht).
+function loadPool(pid, chapters){
+  return Promise.all([sbGet('ls_progress', 'player_id=eq.'+pid+'&select=run_id,data'), lsGetRunsForPlayer(pid)]).then(function(res){
+    var scopes = {}, words = {en:[], es:[]};
+    (res[1]||[]).forEach(function(r){ scopes[r.id] = runScope(r, chapters||[]); });
+    [6,5,4,3,2].forEach(function(pot){
+      (res[0]||[]).forEach(function(row){
+        var sc = scopes[row.run_id];
+        if(!sc || sc.grade!==6 || !words[sc.language]) return;
+        words[sc.language] = words[sc.language].concat((parseData(row.data).pots||{})[pot]||[]);
+      });
+    });
+    return {en:poolEntries('en', words.en), es:poolEntries('es', words.es)};
+  }).catch(function(){ return {en:[], es:[]}; });
 }
 
 function AccentKeys({ onKey }){
@@ -49,80 +77,163 @@ function AccentKeys({ onKey }){
   </div>;
 }
 
-// ─── Vokabelrunde ────────────────────────────────────────────────────────────
-function VocabRound({ lang, p, pid, update, award, onDone }){
-  var [queue, setQueue] = useState(function(){ return pickRound(p, lang, ROUND_N).map(function(w){ return {w:w, again:false}; }); });
+// ─── Tägliche Wiederholung ───────────────────────────────────────────────────
+var PEEK_SEC = 5;
+var NEAR = {artikel:'Fast! Achte auf den Artikel.', akzent:'Fast! Achte auf den Akzent.', fast:'Fast! Schau genau auf die Schreibweise.'};
+
+// Zeigt das Wort kurz; währenddessen gibt es kein Eingabefeld, abschreiben geht nicht.
+function Peek({ e, lang, onHide }){
+  var hide = useRef(onHide); hide.current = onHide;
+  useEffect(function(){
+    var t = setTimeout(function(){ hide.current(); }, PEEK_SEC*1000);
+    return function(){ clearTimeout(t); };
+  }, []);
+  var past = e.w[2];
+  return <div data-wdh-peek="1" style={{textAlign:'center', userSelect:'none', WebkitUserSelect:'none'}}>
+    <div style={{fontSize:24, fontWeight:'bold', color:C1, margin:'4px 0'}}>{solution(e)}{past ? ' – '+shown(past) : ''}
+      <button type="button" aria-label="Vorlesen" onClick={function(){ speak(solution(e)+(past?', '+shown(past):''), lang); }} style={btn('transparent', C1, {padding:'2px 8px'})}>🔊</button>
+    </div>
+    <div style={{fontSize:12.5, color:G500, marginBottom:10}}>Präg es dir ein. Gleich verschwindet es wieder.</div>
+    <button type="button" data-wdh-hide="1" onClick={onHide} style={btn(C1, 'white', {width:'100%'})}>Verstecken und schreiben</button>
+  </div>;
+}
+
+function VocabRound({ lang, p, pool, pid, update, award, onDone }){
+  var [queue, setQueue] = useState(function(){
+    var t = todayPlan(p, lang, pool, planToday());
+    return t.due.concat(t.fresh);
+  });
   var [a, setA] = useState('');
   var [b, setB] = useState('');
-  var [res, setRes] = useState(null);
+  var [peek, setPeek] = useState(false);
+  var [hint, setHint] = useState('');
+  var [res, setRes] = useState(null);     // Text „wann wieder“, sobald richtig geschrieben
   var [stats, setStats] = useState({first:0, total:0, wrong:[]});
   var active = useRef('a');
   var first = useRef(null);
-  var item = queue[0];
-  useEffect(function(){ if(!res && first.current) first.current.focus(); }, [queue, res]);
+  var e = queue[0];
+  useEffect(function(){ if(!res && !peek && first.current) first.current.focus(); }, [queue, res, peek]);
 
-  if(!item) return <div data-wdh-done="1" style={card({textAlign:'center'})}>
+  if(!e) return <div data-wdh-done="1" style={card({textAlign:'center'})}>
     <div style={{fontSize:44}}>🎉</div>
-    <div style={{fontSize:18, fontWeight:'bold', color:G900, margin:'6px 0'}}>Runde geschafft!</div>
-    <div style={{fontSize:14, color:G700}}>{stats.first} von {stats.total} gleich beim ersten Mal richtig</div>
+    <div style={{fontSize:18, fontWeight:'bold', color:G900, margin:'6px 0'}}>Für heute geschafft!</div>
+    <div style={{fontSize:14, color:G700}}>{stats.first} von {stats.total} ohne Hilfe richtig</div>
     {stats.wrong.length>0 && <div style={{textAlign:'left', marginTop:12, fontSize:13, color:G700}}>
-      <b>Diese übst du nochmal:</b>
-      {stats.wrong.map(function(x){ return <div key={x[0]}>• {x[1]} = <b>{shown(x[0])}</b>{x[2] ? ' – '+shown(x[2]) : ''}</div>; })}
+      <b>Diese kommen morgen wieder:</b>
+      {stats.wrong.map(function(x){ return <div key={x.key}>• {x.w[1]} = <b>{solution(x)}</b>{x.w[2] ? ' – '+shown(x.w[2]) : ''}</div>; })}
     </div>}
     <button onClick={onDone} style={btn(C1, 'white', {width:'100%', marginTop:14})}>Fertig</button>
   </div>;
 
-  var word = item.w[0], de = item.w[1], past = item.w[2];
+  var de = e.w[1], past = e.w[2], day = planToday();
+  var rec = (p.r||{})[e.key];
+  var missed = isOpen(rec, day);
+  var typed = past ? a+' / '+b : a;
 
-  function check(e){
-    e.preventDefault();
-    if(a.trim() || b.trim()) finish(false);   // leer abschicken zählt nicht
+  function miss(answer, verdict){
+    if(missed) return;
+    update(function(x){ return recordMiss(x, e, day); });
+    setStats(function(s){ return {first:s.first, total:s.total+1, wrong:s.wrong.concat([e])}; });
+    logWordEvent(pid, 'wdh', null, solution(e), de, false, null, {answer:answer, verdict:verdict});
   }
-  function finish(skip){
-    if(res) return;
-    var ra = skip ? 'no' : judge(a, word);
-    var rb = past ? (skip ? 'no' : judge(b, past)) : 'ok';
-    var ok = ra==='ok' && rb==='ok';
-    var near = !ok && ra!=='no' && rb!=='no';
-    setRes({ok:ok, near:near, ra:ra, rb:rb});
-    if(!item.again){
-      setStats(function(s){ return {first:s.first+(ok?1:0), total:s.total+1, wrong: ok ? s.wrong : s.wrong.concat([item.w])}; });
-      update(function(x){ return recordWord(x, wordKey(lang, item.w), ok); });
-      tallyAnswer(ok, skip, CREDIT.typed);
-      logWordEvent(pid, 'wdh', null, shown(word), de, ok, null, {answer: past ? a+' / '+b : a});
-      if(ok) award(1);
+  function show(){
+    miss(a||b ? typed : '', 'shown');
+    setA(''); setB(''); setHint(''); active.current = 'a'; setPeek(true);
+  }
+  function check(ev){
+    ev.preventDefault();
+    if(res || !a.trim() || (past && !b.trim())) return;   // unvollständig zählt nicht
+    var ra = judgeEntry(a, e), rb = past ? judge(b, past) : 'ok';
+    if(ra!=='ok' || rb!=='ok'){
+      miss(typed, null);
+      tallyAnswer(false, false);
+      var near = ra!=='no' && rb!=='no';
+      setHint(near ? NEAR[ra!=='ok' ? ra : rb] : past && ra==='ok' ? 'Die Grundform stimmt, das simple past noch nicht.' : past && rb==='ok' ? 'Das simple past stimmt, die Grundform noch nicht.' : 'Noch nicht richtig.');
+      return;
     }
+    // Nach dem Ansehen zählt die Antwort weniger, aber sie ist auswendig geschrieben.
+    tallyAnswer(true, false, missed ? CREDIT.pot2 : CREDIT.typed);
+    if(missed){
+      update(function(x){ return recordWritten(x, e, day); });
+      setRes('Auswendig geschrieben. Morgen kommt es wieder.');
+    } else {
+      var after = recordRight(p, e, day).r[e.key];
+      update(function(x){ return recordRight(x, e, day); });
+      setStats(function(s){ return {first:s.first+1, total:s.total+1, wrong:s.wrong}; });
+      logWordEvent(pid, 'wdh', null, solution(e), de, true, null, {answer:typed});
+      award(1);
+      setRes(BOXES[after.s].icon+' '+(after.d ? 'Kommt '+whenText(after, day)+' wieder.' : 'Gelernt! Dieses Wort sitzt.'));
+    }
+    setHint('');
   }
   function next(){
-    setQueue(function(q){ return res.ok ? q.slice(1) : q.slice(1).concat([{w:item.w, again:true}]); });
-    setA(''); setB(''); setRes(null); active.current = 'a';
+    setQueue(function(q){ return q.slice(1); });
+    setA(''); setB(''); setRes(null); setHint(''); active.current = 'a';
   }
   function key(c){ if(active.current==='b') setB(b+c); else setA(a+c); }
 
   return <div>
-    <div style={{fontSize:12, color:G500, margin:'0 4px 6px'}}>Noch {queue.length} {queue.length===1?'Wort':'Wörter'}{item.again?' · nochmal':''}</div>
-    <form onSubmit={check} style={card()}>
+    <div style={{fontSize:12, color:G500, margin:'0 4px 6px', display:'flex', justifyContent:'space-between'}}>
+      <span>Noch {queue.length} {queue.length===1?'Wort':'Wörter'}</span>
+      <span data-wdh-box="1">{rec ? BOXES[rec.s].icon+' '+BOXES[rec.s].name : '✨ Neu'}</span>
+    </div>
+    <form onSubmit={check} style={card(res ? {borderColor:GR} : hint ? {borderColor:ORANGE} : {})}>
       <div data-wdh-clue="1" style={{fontSize:21, fontWeight:'bold', color:G900, marginBottom:12, textAlign:'center'}}>{de}</div>
-      <input {...NOAUTO} ref={first} data-wdh-a="1" value={a} readOnly={!!res} onFocus={function(){ active.current='a'; }}
-        onChange={function(e){ setA(e.target.value); }} style={INPUT}
-        placeholder={lang==='es' ? 'auf Spanisch (Nomen mit Artikel)' : past ? 'Grundform' : 'auf Englisch'}/>
-      {past && <input {...NOAUTO} data-wdh-b="1" value={b} readOnly={!!res} onFocus={function(){ active.current='b'; }}
-        onChange={function(e){ setB(e.target.value); }} style={INPUT} placeholder="simple past (2. Form)"/>}
-      {lang==='es' && !res && <AccentKeys onKey={key}/>}
-      {!res && <div style={{display:'flex', gap:8}}>
-        <button type="submit" data-wdh-check="1" style={btn(C1, 'white', {flex:2})}>Prüfen</button>
-        <button type="button" data-wdh-skip="1" onClick={function(){ finish(true); }} style={btn('#f3f4f6', G700, {flex:1, fontSize:13})}>Weiß nicht</button>
+      {peek ? <Peek key={e.key} e={e} lang={lang} onHide={function(){ setPeek(false); }}/> : <div>
+        <input {...NOAUTO} ref={first} data-wdh-a="1" value={a} readOnly={!!res} onFocus={function(){ active.current='a'; }}
+          onChange={function(ev){ setA(ev.target.value); }} style={INPUT}
+          placeholder={lang==='es' ? 'auf Spanisch (Nomen mit Artikel)' : past ? 'Grundform' : 'auf Englisch'}/>
+        {past && <input {...NOAUTO} data-wdh-b="1" value={b} readOnly={!!res} onFocus={function(){ active.current='b'; }}
+          onChange={function(ev){ setB(ev.target.value); }} style={INPUT} placeholder="simple past (2. Form)"/>}
+        {lang==='es' && !res && <AccentKeys onKey={key}/>}
+        {hint && <div data-wdh-hint="1" style={{color:ORANGE, fontWeight:'bold', fontSize:14, marginBottom:8}}>{hint} Versuch es nochmal oder schau es dir an.</div>}
+        {!res && <div style={{display:'flex', gap:8}}>
+          <button type="submit" data-wdh-check="1" style={btn(C1, 'white', {flex:1})}>Prüfen</button>
+          <button type="button" data-wdh-show="1" onClick={show} style={btn('#f3f4f6', G700, {flex:1})}>👁️ Anzeigen</button>
+        </div>}
       </div>}
     </form>
-    {res && <div data-wdh-result={res.ok?'ok':'bad'} style={card({borderColor:res.ok?GR:res.near?ORANGE:RE})}>
-      <div style={{fontWeight:'bold', color:res.ok?GR:res.near?ORANGE:RE}}>
-        {res.ok ? 'Richtig! ✅' : res.near ? (res.ra==='artikel' ? 'Fast! Achte auf den Artikel.' : 'Fast! Achte auf den Akzent.') : 'Noch nicht.'}
-      </div>
+    {res && <div data-wdh-result={rec&&rec.s===0?'written':'ok'} style={card({borderColor:GR})}>
+      <div style={{fontWeight:'bold', color:GR}}>Richtig! ✅</div>
       <div style={{fontSize:19, color:G900, margin:'6px 0'}}>
-        <b>{shown(word)}</b>{past ? <span> – <b>{shown(past)}</b></span> : null}
-        <button type="button" onClick={function(){ speak(shown(word)+(past?', '+shown(past):''), lang); }} style={btn('transparent', C1, {padding:'2px 8px'})}>🔊</button>
+        <b>{solution(e)}</b>{past ? <span> – <b>{shown(past)}</b></span> : null}
+        <button type="button" aria-label="Vorlesen" onClick={function(){ speak(solution(e)+(past?', '+shown(past):''), lang); }} style={btn('transparent', C1, {padding:'2px 8px'})}>🔊</button>
       </div>
+      <div style={{fontSize:13, color:G700, marginBottom:10}}>{res}</div>
       <button onClick={next} data-wdh-next="1" autoFocus style={btn(C1, 'white', {width:'100%'})}>Weiter</button>
+    </div>}
+  </div>;
+}
+
+// Die sechs Töpfe; Antippen zeigt die Wörter darin.
+function Boxes({ p, lang }){
+  var [open, setOpen] = useState(null);
+  var lists = boxLists(p, lang), day = planToday();
+  return <div>
+    <div style={{fontSize:12, fontWeight:'bold', color:G500, margin:'14px 4px 6px', textTransform:'uppercase'}}>Deine Töpfe</div>
+    <div style={{display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8, marginBottom:10}}>
+      {BOXES.map(function(b, i){
+        var act = open===i;
+        return <button key={i} data-wdh-pot={i} data-count={lists[i].length} onClick={function(){ setOpen(act?null:i); }}
+          style={card({marginBottom:0, padding:'10px 4px', textAlign:'center', cursor:'pointer', touchAction:'manipulation', border:'2px solid '+(act?C1:G200)})}>
+          <div style={{fontSize:22}}>{b.icon}</div>
+          <div style={{fontSize:20, fontWeight:'bold', color:G900}}>{lists[i].length}</div>
+          <div style={{fontSize:12, fontWeight:'bold', color:G700}}>{b.name}</div>
+          <div style={{fontSize:10.5, color:G500}}>{b.sub}</div>
+        </button>;
+      })}
+    </div>
+    {open!==null && <div data-wdh-potlist={open} style={card()}>
+      <div style={{fontWeight:'bold', fontSize:14, color:G900, marginBottom:6}}>{BOXES[open].icon} {BOXES[open].name}</div>
+      {lists[open].length===0 && <div style={{fontSize:13, color:G500}}>Hier liegt noch kein Wort.</div>}
+      {lists[open].map(function(x){
+        // Was heute noch dran ist, steht nur auf Deutsch da, sonst wäre die Liste ein Spickzettel.
+        var due = isDue(x.rec, day);
+        return <div key={x.e.key} style={{display:'flex', gap:8, fontSize:13.5, padding:'5px 0', borderTop:'1px solid '+G200, color:G700}}>
+          <span style={{flex:1}}>{x.e.w[1]}{due ? '' : <span> = <b style={{color:G900}}>{solution(x.e)}{x.e.w[2] ? ' – '+shown(x.e.w[2]) : ''}</b></span>}</span>
+          <span style={{fontSize:12, color:due?ORANGE:G500, whiteSpace:'nowrap'}}>{whenText(x.rec, day)}</span>
+        </div>;
+      })}
     </div>}
   </div>;
 }
@@ -202,24 +313,32 @@ function Story({ lang, story, update, award, onDone }){
 }
 
 // ─── Rahmen ──────────────────────────────────────────────────────────────────
-function WdhApp({ player, onUpdateScore, onExit }){
+function WdhApp({ player, chapters, onUpdateScore, onExit }){
   var pid = player && player.id;
   var [p, setP] = useState(null);
   var [lang, setLang] = useState('en');
   var [view, setView] = useState({v:'home'});
+  var [pool, setPool] = useState({en:[], es:[]});
+  var [failed, setFailed] = useState(false);
+  var [tries, setTries] = useState(0);
   var pRef = useRef(null);
+  var online = useRef(false);
 
   useEffect(function(){
     var alive = true;
-    load(pid).then(function(d){ if(alive){ pRef.current = d; setP(d); } });
+    setFailed(false);
+    Promise.all([load(pid), loadPool(pid, chapters)]).then(function(d){
+      if(!alive) return;
+      online.current = d[0].online; pRef.current = d[0].p; setPool(d[1]); setP(d[0].p);
+    }).catch(function(){ if(alive) setFailed(true); });
     return function(){ alive = false; };
-  }, [pid]);
+  }, [pid, tries]);
 
   function update(fn){
     var old = pRef.current || emptyProgress();
     var next = fn(old);
     if(next === old) return;
-    pRef.current = next; setP(next); save(pid, next);
+    pRef.current = next; setP(next); save(pid, next, online.current);
   }
   function award(pts){
     var c = capPoints(pRef.current || emptyProgress(), pts);
@@ -228,13 +347,23 @@ function WdhApp({ player, onUpdateScore, onExit }){
     onUpdateScore && onUpdateScore(c.give);
   }
   function go(v){ setView(v); window.scrollTo(0,0); }
+  // Vor der Runde den Stand neu holen: vielleicht wurde inzwischen auf einem
+  // anderen Gerät geübt.
+  function startVocab(){
+    setP(null); go({v:'vocab'}); setTries(function(n){ return n+1; });
+  }
 
   var body = null;
-  if(!p) body = <div style={{textAlign:'center', padding:40, color:G400}}>Lade …</div>;
-  else if(view.v==='vocab') body = <VocabRound lang={lang} p={p} pid={pid} update={update} award={award} onDone={function(){ go({v:'home'}); }}/>;
+  if(failed) body = <div style={card({textAlign:'center'})}>
+    <div style={{fontSize:14, color:G700, marginBottom:10}}>Dein Stand konnte nicht geladen werden. Bist du online?</div>
+    <button onClick={function(){ setTries(tries+1); }} style={btn(C1, 'white')}>Nochmal laden</button>
+  </div>;
+  else if(!p) body = <div style={{textAlign:'center', padding:40, color:G400}}>Lade …</div>;
+  else if(view.v==='vocab') body = <VocabRound lang={lang} p={p} pool={pool[lang]} pid={pid} update={update} award={award} onDone={function(){ go({v:'home'}); }}/>;
   else if(view.v==='story') body = <Story key={view.id} lang={lang} story={STORIES[lang].find(function(s){ return s.id===view.id; })} update={update} award={award} onDone={function(){ go({v:'home'}); }}/>;
   else {
-    var sure = sureCount(p, lang), total = WORDS[lang].length;
+    var plan = todayPlan(p, lang, pool[lang], planToday());
+    var nDue = plan.due.length, nNew = plan.fresh.length;
     var pts = p.day && p.day.d===today() ? p.day.pts : 0;
     body = <div>
       <div style={{display:'flex', gap:8, marginBottom:12}}>
@@ -243,11 +372,12 @@ function WdhApp({ player, onUpdateScore, onExit }){
           return <button key={l[0]} data-wdh-lang={l[0]} onClick={function(){ setLang(l[0]); }} style={btn(act?C1:'white', act?'white':G700, {flex:1, border:'2px solid '+(act?C1:G200)})}>{l[1]} {l[2]}</button>;
         })}
       </div>
-      <button data-wdh-go="vocab" onClick={function(){ go({v:'vocab'}); }} style={card({width:'100%', textAlign:'left', cursor:'pointer'})}>
-        <div style={{fontSize:16, fontWeight:'bold', color:G900}}>✏️ Schwierige Vokabeln</div>
-        <div style={{fontSize:12.5, color:G500}}>{ROUND_N} Wörter pro Runde · {sure} von {total} sitzen sicher</div>
-        <div style={{height:7, background:'#e5e7eb', borderRadius:4, marginTop:8}}><div style={{width:(sure/total*100)+'%', height:'100%', background:GR, borderRadius:4}}/></div>
+      <button data-wdh-go="vocab" disabled={nDue+nNew===0} onClick={startVocab} style={card({width:'100%', textAlign:'left', cursor:nDue+nNew?'pointer':'default'})}>
+        <div style={{fontSize:16, fontWeight:'bold', color:G900}}>✏️ Tägliche Wiederholung</div>
+        <div data-wdh-today="1" style={{fontSize:13, color:nDue+nNew?C1:GR, fontWeight:'bold', margin:'3px 0'}}>{nDue+nNew===0 ? '✅ Für heute alles geschafft' : 'Heute: '+[nDue?nDue+' zu wiederholen':'', nNew?nNew+' neue':''].filter(Boolean).join(' + ')}</div>
+        <div style={{fontSize:12, color:G500}}>Jeden Tag {NEW_PER_DAY} neue Wörter. Du kannst jederzeit aufhören und später weitermachen.</div>
       </button>
+      <Boxes key={lang} p={p} lang={lang}/>
       <div style={{fontSize:12, fontWeight:'bold', color:G500, margin:'14px 4px 6px', textTransform:'uppercase'}}>Kurzgeschichten</div>
       {STORIES[lang].map(function(s){
         var st = p.st[s.id];
