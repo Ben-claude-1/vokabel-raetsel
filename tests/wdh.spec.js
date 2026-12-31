@@ -50,6 +50,23 @@ test('Abstände: 1, 3, 7, 21 Tage, Fehler beginnt von vorn, zehn neue pro Tag', 
   expect(m.isDue(p.r[e2.key], day)).toBe(false);
   expect(m.isDue(p.r[e2.key], m.addDays(day, 1))).toBe(true);
 
+  // Kleiner Schreibfehler: nur einen Topf zurück; danach doch angesehen: ganz von vorn
+  let q = m.emptyProgress();
+  q.r[e.key] = { s: 4, d: D0, i: '2027-01-01', f: 0, t: 1 };
+  q = m.recordMiss(q, e, D0, true);
+  expect([q.r[e.key].s, q.r[e.key].d]).toEqual([3, '2027-03-27']);
+  expect(m.isDue(q.r[e.key], D0)).toBe(true);
+  expect(m.recordMiss(q, e, D0, false).r[e.key].s).toBe(0);
+  const en = (w) => ({ w: m.WORDS.en.find((x) => x[0] === w) });
+  const esp = (w) => ({ w: m.WORDS.es.find((x) => x[0] === w) });
+  expect(['embarrasing', 'embarrassing', 'embarassin', 'peinlich'].map((x) => m.judgeEntry(x, en('embarrassing')))).toEqual(['tipp', 'ok', 'no', 'no']);
+  expect(m.judgeEntry('probalby', en('probably'))).toBe('tipp');
+  expect(m.judgeEntry('woke up', en('wake up'))).toBe('no');
+  expect(['wake up', 'wokke up', 'woke up'].map((x) => m.judgePast(x, en('wake up')))).toEqual(['no', 'tipp', 'ok']);
+  expect(['led', 'lead'].map((x) => m.judgePast(x, en('lead')))).toEqual(['ok', 'no']);
+  expect(['el lapiz', 'la lápiz', 'el lápis'].map((x) => m.judgeEntry(x, esp('el lápiz')))).toEqual(['akzent', 'artikel', 'tipp']);
+  expect(['artikel', 'no', 'tipp', 'akzent'].map(m.isSmall)).toEqual([false, false, true, true]);
+
   // Nachschub: nichts doppelt, Verben mit 2. Form, Schreibweisen des Buchs
   const pool = m.poolEntries('en', [
     { word: 'to cook', clue: 'kochen' }, { word: 'upset', clue: 'aufgeregt' }, { word: 'to cook', clue: 'kochen' },
@@ -60,7 +77,7 @@ test('Abstände: 1, 3, 7, 21 Tage, Fehler beginnt von vorn, zehn neue pro Tag', 
   expect(m.judgeEntry('cok', pool[0])).not.toBe('ok');
   const es = m.poolEntries('es', [{ word: 'el espejo', clue: 'der Spiegel' }, { word: 'la clase, las clases pl.', clue: 'die Klasse' }]);
   expect(['el espejo', 'espejo', 'la espejo'].map((x) => m.judgeEntry(x, es[0]))).toEqual(['ok', 'artikel', 'artikel']);
-  expect(m.judgeEntry('la clase', es[1])).toBe('ok');
+  expect(['la clase', 'la classe', 'el clase'].map((x) => m.judgeEntry(x, es[1]))).toEqual(['ok', 'tipp', 'artikel']);
 
   // Zwei Geräte: je Wort gewinnt der neuere Stand
   expect(m.mergeRecs({ a: { s: 1, t: 5 } }, { a: { s: 2, t: 9 }, b: { s: 0, t: 1 } })).toEqual({ a: { s: 2, t: 9 }, b: { s: 0, t: 1 } });
@@ -172,4 +189,27 @@ test('Tägliche Runde und Geschichten', async ({ page }) => {
   }
   expect(writes.some((w) => w.includes('word_events'))).toBeTruthy();
   expect(errors).toEqual([]);
+});
+
+test('Kleiner Schreibfehler geht im Browser nur einen Topf zurück', async ({ page }) => {
+  const m = await core();
+  await blockWrites(page);
+  const p = m.emptyProgress(), day = m.planToday();
+  for (const w of ['embarrassing', 'probably', 'suggestion']) p.r['en:' + w] = { s: 4, d: day, i: '2026-12-01', f: 0, t: 1 };
+  await page.route('**/settings?key=eq.wdh_progress_**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ value: JSON.stringify(p) }]) }));
+  await login(page, EMMA);
+  await page.locator('[data-wdh-tile]').click();
+  await page.locator('[data-wdh-go="vocab"]').click();
+  const type = async (t) => { await page.locator('[data-wdh-a]').fill(t); await page.locator('[data-wdh-check]').click(); };
+  const word = { 'peinlich, unangenehm': 'embarrassing', wahrscheinlich: 'probably', Vorschlag: 'suggestion' };
+  const want = ['in 7 Tagen', 'morgen', 'morgen']; // vertippt / falsch / vertippt und dann angesehen
+  for (let i = 0; i < 3; i++) {
+    const w = word[await page.locator('[data-wdh-clue]').innerText()];
+    await type(i === 1 ? 'xxxxxx' : w.slice(0, -1));
+    await expect(page.locator('[data-wdh-hint]')).toContainText(i === 1 ? 'Noch nicht' : 'kleiner Schreibfehler');
+    if (i === 2) { await page.locator('[data-wdh-show]').click(); await page.locator('[data-wdh-hide]').click(); }
+    await type(w);
+    await expect(page.locator('[data-wdh-result="written"]')).toContainText(want[i]);
+    await page.locator('[data-wdh-next]').click();
+  }
 });

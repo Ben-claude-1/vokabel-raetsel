@@ -9,7 +9,7 @@ import { G200, G400, G500, G700, G900, GR, RE } from '../core/theme.js';
 import { speak } from '../core/tts.js';
 import { DAY_CAP, STORIES, capPoints, emptyProgress, judge, shown, today } from '../core/wdh.js';
 import {
-  BOXES, NEW_PER_DAY, boxLists, isDue, isOpen, judgeEntry, mergeRecs, planToday, poolEntries, recordMiss, recordRight, recordWritten, solution, todayPlan, whenText,
+  BOXES, NEW_PER_DAY, boxLists, isDue, isOpen, isSmall, judgeEntry, judgePast, mergeRecs, planToday, poolEntries, recordMiss, recordRight, recordWritten, solution, todayPlan, whenText,
 } from '../core/wdhplan.js';
 import { parseData } from '../core/words.js';
 
@@ -79,7 +79,7 @@ function AccentKeys({ onKey }){
 
 // ─── Tägliche Wiederholung ───────────────────────────────────────────────────
 var PEEK_SEC = 5;
-var NEAR = {artikel:'Fast! Achte auf den Artikel.', akzent:'Fast! Achte auf den Akzent.', fast:'Fast! Schau genau auf die Schreibweise.'};
+var NEAR = {artikel:'Fast! Achte auf den Artikel.', akzent:'Fast! Achte auf den Akzent.', tipp:'Fast! Nur ein kleiner Schreibfehler.'};
 
 // Zeigt das Wort kurz; währenddessen gibt es kein Eingabefeld, abschreiben geht nicht.
 function Peek({ e, lang, onHide }){
@@ -107,7 +107,7 @@ function VocabRound({ lang, p, pool, pid, update, award, onDone }){
   var [b, setB] = useState('');
   var [peek, setPeek] = useState(false);
   var [hint, setHint] = useState('');
-  var [res, setRes] = useState(null);     // Text „wann wieder“, sobald richtig geschrieben
+  var [res, setRes] = useState(null);     // {helped, text: wann wieder}, sobald richtig geschrieben
   var [stats, setStats] = useState({first:0, total:0, wrong:[]});
   var active = useRef('a');
   var first = useRef(null);
@@ -119,7 +119,7 @@ function VocabRound({ lang, p, pool, pid, update, award, onDone }){
     <div style={{fontSize:18, fontWeight:'bold', color:G900, margin:'6px 0'}}>Für heute geschafft!</div>
     <div style={{fontSize:14, color:G700}}>{stats.first} von {stats.total} ohne Hilfe richtig</div>
     {stats.wrong.length>0 && <div style={{textAlign:'left', marginTop:12, fontSize:13, color:G700}}>
-      <b>Diese kommen morgen wieder:</b>
+      <b>Diese übst du noch:</b>
       {stats.wrong.map(function(x){ return <div key={x.key}>• {x.w[1]} = <b>{solution(x)}</b>{x.w[2] ? ' – '+shown(x.w[2]) : ''}</div>; })}
     </div>}
     <button onClick={onDone} style={btn(C1, 'white', {width:'100%', marginTop:14})}>Fertig</button>
@@ -130,22 +130,27 @@ function VocabRound({ lang, p, pool, pid, update, award, onDone }){
   var missed = isOpen(rec, day);
   var typed = past ? a+' / '+b : a;
 
-  function miss(answer, verdict){
-    if(missed) return;
-    update(function(x){ return recordMiss(x, e, day); });
+  function miss(answer, verdict, small){
+    if(missed){
+      // Erst nur vertippt, dann doch nicht gewusst: ganz von vorn.
+      if(!small && rec.s>0) update(function(x){ return recordMiss(x, e, day, false); });
+      return;
+    }
+    update(function(x){ return recordMiss(x, e, day, small); });
     setStats(function(s){ return {first:s.first, total:s.total+1, wrong:s.wrong.concat([e])}; });
     logWordEvent(pid, 'wdh', null, solution(e), de, false, null, {answer:answer, verdict:verdict});
   }
   function show(){
-    miss(a||b ? typed : '', 'shown');
+    miss(a||b ? typed : '', 'shown', false);
     setA(''); setB(''); setHint(''); active.current = 'a'; setPeek(true);
   }
   function check(ev){
     ev.preventDefault();
     if(res || !a.trim() || (past && !b.trim())) return;   // unvollständig zählt nicht
-    var ra = judgeEntry(a, e), rb = past ? judge(b, past) : 'ok';
+    var ra = judgeEntry(a, e), rb = past ? judgePast(b, e) : 'ok';
     if(ra!=='ok' || rb!=='ok'){
-      miss(typed, null);
+      var small = isSmall(ra) && isSmall(rb);
+      miss(typed, small ? 'typo' : null, small);
       tallyAnswer(false, false);
       var near = ra!=='no' && rb!=='no';
       setHint(near ? NEAR[ra!=='ok' ? ra : rb] : past && ra==='ok' ? 'Die Grundform stimmt, das simple past noch nicht.' : past && rb==='ok' ? 'Das simple past stimmt, die Grundform noch nicht.' : 'Noch nicht richtig.');
@@ -155,14 +160,14 @@ function VocabRound({ lang, p, pool, pid, update, award, onDone }){
     tallyAnswer(true, false, missed ? CREDIT.pot2 : CREDIT.typed);
     if(missed){
       update(function(x){ return recordWritten(x, e, day); });
-      setRes('Auswendig geschrieben. Morgen kommt es wieder.');
+      setRes({helped:true, text:'Jetzt stimmt es. '+BOXES[rec.s].icon+' Kommt '+whenText(Object.assign({}, rec, {o:null}), day)+' wieder.'});
     } else {
       var after = recordRight(p, e, day).r[e.key];
       update(function(x){ return recordRight(x, e, day); });
       setStats(function(s){ return {first:s.first+1, total:s.total+1, wrong:s.wrong}; });
       logWordEvent(pid, 'wdh', null, solution(e), de, true, null, {answer:typed});
       award(1);
-      setRes(BOXES[after.s].icon+' '+(after.d ? 'Kommt '+whenText(after, day)+' wieder.' : 'Gelernt! Dieses Wort sitzt.'));
+      setRes({helped:false, text:BOXES[after.s].icon+' '+(after.d ? 'Kommt '+whenText(after, day)+' wieder.' : 'Gelernt! Dieses Wort sitzt.')});
     }
     setHint('');
   }
@@ -193,13 +198,13 @@ function VocabRound({ lang, p, pool, pid, update, award, onDone }){
         </div>}
       </div>}
     </form>
-    {res && <div data-wdh-result={rec&&rec.s===0?'written':'ok'} style={card({borderColor:GR})}>
+    {res && <div data-wdh-result={res.helped?'written':'ok'} style={card({borderColor:GR})}>
       <div style={{fontWeight:'bold', color:GR}}>Richtig! ✅</div>
       <div style={{fontSize:19, color:G900, margin:'6px 0'}}>
         <b>{solution(e)}</b>{past ? <span> – <b>{shown(past)}</b></span> : null}
         <button type="button" aria-label="Vorlesen" onClick={function(){ speak(solution(e)+(past?', '+shown(past):''), lang); }} style={btn('transparent', C1, {padding:'2px 8px'})}>🔊</button>
       </div>
-      <div style={{fontSize:13, color:G700, marginBottom:10}}>{res}</div>
+      <div style={{fontSize:13, color:G700, marginBottom:10}}>{res.text}</div>
       <button onClick={next} data-wdh-next="1" autoFocus style={btn(C1, 'white', {width:'100%'})}>Weiter</button>
     </div>}
   </div>;

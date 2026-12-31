@@ -8,7 +8,8 @@
 //   4 In 3 Wochen   4× richtig
 //   5 Gelernt       auch nach drei Wochen richtig
 //
-// Wer ein Wort nicht weiß, fängt mit ihm wieder bei Topf 0 an.
+// Wer ein Wort nicht weiß, fängt mit ihm wieder bei Topf 0 an. Bei einem
+// kleinen Rechtschreibfehler geht es nur einen Topf zurück.
 import { WORDS, judge, shown, wordKey } from './wdh.js';
 import { checkAnswerEx } from './words.js';
 
@@ -62,16 +63,42 @@ function entryOf(lang, key, rec){
   return listEntries(lang).find(function(e){ return e.key===key; }) || null;
 }
 
-// 'ok' | 'akzent' | 'artikel' | 'fast' | 'no'
-function judgeEntry(typed, e){
-  var r = judge(typed, e.w[0]);
-  if(r==='ok' || !e.pool) return r;
-  var c = checkAnswerEx(typed, e.w[0]);
-  if(c==='correct') return 'ok';
-  // „cook“ statt „to cook“ ist richtig
-  if(/^to /i.test(e.w[0]) && checkAnswerEx('to '+typed, e.w[0])==='correct') return 'ok';
-  return r!=='no' ? r : (c==='partial' || c==='typo') ? 'fast' : 'no';
+// Ein Buchstabe falsch, zu viel, zu wenig oder zwei Nachbarn vertauscht.
+function oneSlip(a, b){
+  if(a===b || Math.abs(a.length-b.length)>1) return false;
+  var i = 0; while(i<a.length && a[i]===b[i]) i++;
+  if(a.length===b.length) return a.slice(i+1)===b.slice(i+1) || (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2));
+  return a.length>b.length ? a.slice(i+1)===b.slice(i) : a.slice(i)===b.slice(i+1);
 }
+function plainForms(s){
+  return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\([^)]*\)/g,'').split(/[|/,]/)
+    .map(function(x){ return x.replace(/[¿?¡!.…]/g,'').replace(/\s+/g,' ').trim(); }).filter(Boolean);
+}
+// Kleiner Rechtschreibfehler? Bei sehr kurzen Wörtern wäre ein Buchstabe schon
+// ein anderes Wort, und „wake up“ statt „woke up“ ist die falsche Form.
+function isTypo(typed, sol, otherForm){
+  var t = plainForms(typed)[0] || '';
+  if(t.length<4 || plainForms(otherForm||'').indexOf(t)>=0) return false;
+  return plainForms(sol).some(function(s){ return s.length>=4 && oneSlip(t, s); });
+}
+
+// 'ok' | 'akzent' | 'tipp' (kleine Fehler) | 'artikel' | 'no'
+function judgeEntry(typed, e){
+  var sol = e.w[0], r = judge(typed, sol);
+  if(r!=='ok' && e.pool){
+    var c = checkAnswerEx(typed, sol);
+    // „cook“ statt „to cook“ ist richtig
+    if(c==='correct' || (/^to /i.test(sol) && checkAnswerEx('to '+typed, sol)==='correct')) return 'ok';
+    // Schreibweise des Buchs („el lápiz, los lápices pl.“) in Einzelformen zerlegen
+    r = judge(typed, sol.replace(/\([^)]*\)/g,'').split(/[/,]/).join('|'));
+  }
+  return r!=='no' ? r : isTypo(typed, sol, e.w[2]) || (/^to /i.test(sol) && isTypo('to '+typed, sol, e.w[2])) ? 'tipp' : 'no';
+}
+function judgePast(typed, e){
+  var r = judge(typed, e.w[2]);
+  return r!=='no' ? r : isTypo(typed, e.w[2], e.w[0]) ? 'tipp' : 'no';
+}
+function isSmall(r){ return r==='ok' || r==='akzent' || r==='tipp'; }
 
 // ─── Stand je Wort ───────────────────────────────────────────────────────────
 // p.r[key] = {s:Topf, d:nächster Termin, o:Tag, an dem es noch auswendig
@@ -89,10 +116,13 @@ function recordRight(p, e, day){
     return {s:s, d: s===LEARNED ? null : addDays(day, GAPS[s]), o:null};
   });
 }
-// Falsch oder angesehen → zurück in Topf 0; bleibt heute offen, bis es
-// einmal auswendig geschrieben ist.
-function recordMiss(p, e, day){
-  return setRec(p, e, day, function(o){ return {s:0, d:addDays(day, GAPS[0]), o:day, f:(o.f||0)+1}; });
+// Falsch oder angesehen → zurück in Topf 0, kleiner Schreibfehler → einen Topf
+// zurück. Bleibt heute offen, bis es einmal richtig auswendig geschrieben ist.
+function recordMiss(p, e, day, small){
+  return setRec(p, e, day, function(o){
+    var s = small ? Math.max(0, o.s-1) : 0;
+    return {s:s, d:addDays(day, GAPS[s]), o:day, f:(o.f||0)+1};
+  });
 }
 function recordWritten(p, e, day){ return setRec(p, e, day, function(){ return {o:null}; }); }
 
@@ -142,4 +172,4 @@ function mergeRecs(a, b){
 
 function solution(e){ return e.pool ? e.w[0] : shown(e.w[0]); }
 
-export { BOXES, GAPS, LEARNED, NEW_PER_DAY, addDays, boxLists, isDue, isOpen, judgeEntry, mergeRecs, planToday, poolEntries, recordMiss, recordRight, recordWritten, solution, todayPlan, whenText };
+export { BOXES, GAPS, LEARNED, NEW_PER_DAY, addDays, boxLists, isDue, isOpen, isSmall, judgeEntry, judgePast, mergeRecs, planToday, poolEntries, recordMiss, recordRight, recordWritten, solution, todayPlan, whenText };
